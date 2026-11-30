@@ -316,3 +316,22 @@ def test_every_pack_age_band_is_accepted_by_the_api():
     for name in ("placement", "school", "adult_english"):
         manifest, _ = read_app_pack(APP_PACKS / name)
         assert set(manifest["consent_requirements"].get("allowed_age_bands", [])) <= set(AGE_BANDS), name
+
+
+@pytest.mark.parametrize("name", ["placement", "adult_english"])
+def test_every_goal_and_daily_time_the_app_offers_activates(client, app_packs, name):
+    manifest, _ = read_app_pack(APP_PACKS / name)
+    band = manifest["consent_requirements"]["allowed_age_bands"][0]
+    for goal in manifest["goal_types"]:
+        for minutes in manifest["plan_templates"]["allowed_daily_minutes"]:
+            u = make_user(client)
+            if name not in {p["packId"] for p in client.get(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h()).json()["data"]}:
+                enable_pack(u.tenant_id, name)
+            assert client.patch(f"{API}/me", headers=u.h(), json={"displayName": "A", "ageBand": band}).status_code == 200
+            m = client.get(f"{API}/packs/{name}/manifest", headers=u.h()).json()["data"]
+            vals = {f["key"]: (f["options"][-1]["value"] if f["type"] == "select" else "x") for f in m["profileFields"]}
+            r = client.post(f"{API}/learners/me/packs/{name}/activate", headers=u.h(idem=True), json={
+                "goal": goal["id"], "dailyMinutes": minutes, "fields": vals, "consentVersion": m["consent"]["version"]})
+            assert r.status_code == 201, (goal["id"], minutes, r.text)
+            plan = client.get(f"{API}/plans/today", params={"packId": name}, headers=u.h()).json()["data"]
+            assert plan["items"] and plan["totalMinutes"] <= minutes, (goal["id"], minutes, plan)
