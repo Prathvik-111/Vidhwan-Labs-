@@ -26,12 +26,16 @@ const FALLBACK_CODES = { 400: "VALIDATION_ERROR", 401: "UNAUTHENTICATED", 403: "
 // ---------------------------------------------------------------- transport
 let fetchImplPromise = null;
 let overrideFetch = null;
+const loadMock = import.meta.env.VITE_API_BASE_URL ? null : () => import("../mock-server/index.js");
 export function setFetchImplementation(fn) { overrideFetch = fn; }
 
 async function getFetch() {
   if (overrideFetch) return overrideFetch;
   if (!usingMockApi) return (...args) => fetch(...args);
-  fetchImplPromise ??= import("../mock-server/index.js").then((module) => module.mockFetch);
+  // Gated on the raw compile-time constant so a real-API build drops the mock (and the pack content and
+  // answer keys bundled with it) from the output entirely.
+  if (!loadMock) throw new Error("The in-browser mock API is not part of this build.");
+  fetchImplPromise ??= loadMock().then((module) => module.mockFetch);
   return fetchImplPromise;
 }
 

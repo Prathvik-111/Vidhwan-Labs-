@@ -52,6 +52,7 @@ services:
       mail:
         condition: service_started
     ports: ["8000:8000"]
+    volumes: ["uploads:/app/uploads"]   # resumes (encrypted) when OBJECT_STORAGE_BACKEND=local
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   migrate:
@@ -70,4 +71,5 @@ services:
 
 volumes:
   pgdata:
+  uploads:
   minio-data:
