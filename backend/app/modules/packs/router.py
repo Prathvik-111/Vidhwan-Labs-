@@ -115,6 +115,13 @@ async def publish_pack(body: PackUpload, request: Request, ctx: Ctx = Depends(re
     return ok(data, status)
 
 
+class LearnerPackPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    goal: str | None = None
+    dailyMinutes: int | None = None
+    fields: dict | None = None
+
+
 @router.patch("/learners/me/packs/{pack_id}")
 async def update_learner_pack(pack_id: Code, body: LearnerPackPatch, ctx: Ctx = Depends(get_ctx)):
     async with db.tx(ctx) as conn:
@@ -152,13 +159,6 @@ class ActivateIn(BaseModel):
     dailyMinutes: int
     fields: dict = {}
     consentVersion: str | None = None
-
-
-class LearnerPackPatch(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    goal: str | None = None
-    dailyMinutes: int | None = None
-    fields: dict | None = None
 
 
 @router.post("/learners/{learner_id}/packs/{pack_id}/activate", status_code=201)

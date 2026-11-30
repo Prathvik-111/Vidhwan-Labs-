@@ -35,6 +35,7 @@ function optionalText(data, field, max) {
   if (value === undefined || value === null || value === "") return null;
   if (typeof value !== "string") throw new TemplateError(field, "invalid");
   // Collapse whitespace/control characters: these values end up in a single line of the email.
+  // eslint-disable-next-line no-control-regex -- stripping control characters is the point
   return value.replace(/[\u0000-\u001f\u007f\s]+/g, " ").trim().slice(0, max);
 }
 

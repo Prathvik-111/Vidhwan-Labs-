@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model_economy: str = ""
     ai_model_strong: str = ""
+    ai_reasoning_effort: Literal["", "low", "medium", "high"] = ""
     ai_cost_per_1k_input: float = 0.0001
     ai_cost_per_1k_output: float = 0.0004
     # Strong-model prices; unset = same as economy. Budgets are only right if these match the provider's price list.

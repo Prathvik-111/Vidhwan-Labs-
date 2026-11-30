@@ -67,7 +67,7 @@ def login(c, email, password=PW) -> str:
 
 def mark_verified(email: str) -> None:
     """Shortcut for tests that are not about email verification (that flow is covered in test_email_auth.py)."""
-    owner_sql("UPDATE users SET email_verified_at=now() WHERE email_normalized=$1", email)
+    owner_sql("UPDATE users SET email_verified_at=now() WHERE email_normalized=$1", email.lower())
 
 
 def signup_verified(c, email: str, password: str = PW):

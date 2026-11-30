@@ -89,7 +89,7 @@ async def _issue_verification(conn, user_id: UUID, email: str) -> None:
     await conn.execute("UPDATE email_verification_tokens SET used_at=now() WHERE user_id=$1 AND used_at IS NULL", user_id)
     await conn.execute(
         "INSERT INTO email_verification_tokens(user_id,token_hash,expires_at) VALUES($1,$2,now()+$3::interval)",
-        user_id, token_hash, f"{s.email_verification_ttl_minutes} minutes")
+        user_id, token_hash, timedelta(minutes=s.email_verification_ttl_minutes))
     mailer.send_in_background("verify_email", email, {
         "link": _link("/verify-email", token), "expiresMinutes": s.email_verification_ttl_minutes})
 
@@ -285,7 +285,7 @@ async def otp_request(body: EmailIn, request: Request):
             await conn.execute("UPDATE login_otps SET used_at=now() WHERE user_id=$1 AND used_at IS NULL", user["id"])
             await conn.execute(
                 "INSERT INTO login_otps(user_id,code_hash,expires_at) VALUES($1,$2,now()+$3::interval)",
-                user["id"], _otp_hash(user["id"], code), f"{s.login_otp_ttl_minutes} minutes")
+                user["id"], _otp_hash(user["id"], code), timedelta(minutes=s.login_otp_ttl_minutes))
             mailer.send_in_background("login_otp", body.email, {"code": code, "expiresMinutes": s.login_otp_ttl_minutes})
     return ok({"status": "accepted"}, status=202)
 
@@ -388,7 +388,7 @@ async def password_reset_request(body: EmailIn, request: Request):
                 user["id"])
             await conn.execute(
                 "INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES($1,$2,now()+$3::interval)",
-                user["id"], token_hash, f"{s.password_reset_ttl_minutes} minutes")
+                user["id"], token_hash, timedelta(minutes=s.password_reset_ttl_minutes))
             await audit.log(conn, tenant_id=None, actor_id=user["id"], action="auth.password_reset_requested",
                             target_type="user", target_id=user["id"], ip_hash=client_ip_hash(request))
             mailer.send_in_background("password_reset", body.email, {

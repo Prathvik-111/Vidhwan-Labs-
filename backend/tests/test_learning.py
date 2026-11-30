@@ -14,7 +14,7 @@ def test_pack_validate_rejects_bad_weights_with_field_path(client, admin, pack):
 def test_published_pack_is_immutable(client, admin, pack):
     r = client.post(f"{API}/admin/packs/publish", json={"manifest": pack}, headers=admin.h(idem=True))
     assert r.status_code == 409 and r.json()["error"]["code"] == "CONFLICT"
-    rows = owner_sql("SELECT id FROM pack_versions WHERE pack_id='placement_engineering' AND version='1.0'")
+    rows = owner_sql("SELECT id FROM pack_versions WHERE pack_id='placement_engineering' AND version=$1", pack["version"])
     import asyncio, asyncpg, os
     async def tamper():
         c = await asyncpg.connect(os.environ.get("OWNER_DATABASE_URL", "postgresql://postgres:pgpass@127.0.0.1:5432/vidhwan"))
