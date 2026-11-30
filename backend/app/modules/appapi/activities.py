@@ -620,7 +620,10 @@ async def app_code_hint(sid: UUID, body: HintIn, ctx: Ctx = Depends(get_ctx)):
     authored = {"hint": problem["hints"][body.level - 1]}
     out, _, cached = await _ai(ctx, row, row["app"], content, "code_hint", "code_hints",
                                {"level": body.level, "title": problem["title"], "statement": problem["statement"],
-                                "authoredHint": authored["hint"]}, authored, cache=(problem["id"], body.level))
+                                "authoredHint": authored["hint"],
+                                "rule": "Rephrase authoredHint in at most two sentences. Reveal nothing beyond it: no data "
+                                        "structure, algorithm or code that authoredHint does not already mention."},
+                               authored, cache=(problem["id"], body.level, "v2"))
     async with db.tx(ctx) as conn:
         row = await _session(conn, ctx, sid, "code", lock=True)
         data = row["config_json"]

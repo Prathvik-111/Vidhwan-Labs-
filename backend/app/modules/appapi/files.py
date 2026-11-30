@@ -5,6 +5,7 @@ through the gateway (daily limit, guardrails), and falls back to a deterministic
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -167,9 +168,18 @@ async def app_review_file(file_id: UUID, body: ReviewIn | None = None, ctx: Ctx 
     jd = (body.jobDescription or "").strip()[:3000] if body else ""
     fallback = fb.resume_analysis(text, jd or None)
     out, _, _ = await _ai(ctx, r, r["app"], content, "resume_analysis", "resume_analysis",
-                          {"jobDescription": jd or None}, fallback, learner_text=text,
+                          {"jobDescription": jd or None,
+                           "privacyNote": "Names, emails, phone numbers and IDs were removed before you saw this text. Do not "
+                                          "comment on missing contact details."}, fallback, learner_text=text,
                           text_chars=10_000, text_tag="resume")
     analysis = {k: [str(x)[:300] for x in (out.get(k) or [])][:8] for k in ("missing_skills", "weak_descriptions", "formatting", "keyword_gaps")}
+    # Deterministic guards on model output: contact details were removed on purpose (never "missing"), and a
+    # skill or keyword that appears in the resume text is never reported as missing.
+    lower = text.lower()
+    contact = re.compile(r"contact|phone|e-?mail|address|linkedin", re.IGNORECASE)
+    analysis = {k: [x for x in items if not contact.search(x)] for k, items in analysis.items()}
+    for k in ("missing_skills", "keyword_gaps"):
+        analysis[k] = [x for x in analysis[k] if x.strip().lower() not in lower]
     analysis["createdAt"] = datetime.now(timezone.utc).isoformat()
     async with db.tx(ctx) as conn:
         row = await conn.fetchrow("UPDATE learner_files SET review_status='reviewed', review_json=$2 WHERE id=$1 RETURNING *",

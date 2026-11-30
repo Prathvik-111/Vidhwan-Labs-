@@ -42,7 +42,7 @@ setsid nohup $PY "$HERE/smtp_sink.py" "$RUN/inbox" > "$RUN/logs/smtp.log" 2>&1 <
   MAIL_FROM="Vidhwan Labs <no-reply@vidhwanlabs.test>" MAIL_LINK_ORIGINS=http://localhost:5175 PORT=8025 \
   setsid nohup node src/index.js > "$RUN/logs/mail.log" 2>&1 < /dev/null & )
 ( cd "$REPO/backend" && ENV=development COOKIE_SECURE=false CORS_ORIGINS=http://localhost:5175 MAIL_SERVICE_URL=http://127.0.0.1:8025 \
-  APP_PUBLIC_URL=http://localhost:5175 AI_PROVIDER=none METRICS_ENABLED=false \
+  APP_PUBLIC_URL=http://localhost:5175 AI_PROVIDER=${AI_PROVIDER:-none} METRICS_ENABLED=false \
   setsid nohup .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUN/logs/api.log" 2>&1 < /dev/null & )
 ( cd "$REPO" && VITE_API_BASE_URL=http://localhost:8000 setsid nohup npx vite --mode coach --port 5175 --strictPort > "$RUN/logs/vite.log" 2>&1 < /dev/null & )
 for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8000/docs && curl -s -o /dev/null http://localhost:5175/login && break; sleep 0.5; done
