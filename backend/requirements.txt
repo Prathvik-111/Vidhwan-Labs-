@@ -1,3 +1,0 @@
--r requirements-prod.txt
-# dev / test
-pytest>=8

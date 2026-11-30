@@ -1,6 +1,0 @@
-[
-  {"node":"comprehension","difficulty":1,"language":"en","prompt":"Which action helps understand a story?","options":["Read it again","Skip every page","Close the book"],"answer":0},
-  {"node":"comprehension","difficulty":1,"language":"hi","prompt":"किसी कहानी को समझने में कौन सा काम मदद करता है?","options":["फिर से पढ़ना","हर पेज छोड़ना","किताब बंद करना"],"answer":0},
-  {"node":"tenses","difficulty":1,"language":"en","prompt":"Choose the past tense.","options":["walked","walking","walks"],"answer":0},
-  {"node":"tenses","difficulty":1,"language":"hi","prompt":"भूतकाल चुनिए।","options":["खेला","खेल रहा है","खेलेगा"],"answer":0}
-]
