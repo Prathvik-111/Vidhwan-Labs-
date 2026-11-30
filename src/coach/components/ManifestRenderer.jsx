@@ -31,7 +31,7 @@ export function ManifestRenderer({ fields, values, onChange, errors = {}, langua
         const error = fieldMessage(errors[`fields.${field.key}`]);
         const value = values?.[field.key] ?? "";
         return (
-          <Field key={field.key} label={label} error={error} optional={!field.required}>
+          <Field key={field.key} label={label} error={error} optional={!field.required && !label.includes(t("common.optional"))}>
             {(aria) => field.type === "select" ? (
               <select {...aria} value={value} required={field.required} onChange={(event) => onChange(field.key, event.target.value)}>
                 <option value="">{t("common.choose")}</option>

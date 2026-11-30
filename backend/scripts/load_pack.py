@@ -1,5 +1,6 @@
-"""Pack loader CLI.  python scripts/load_pack.py packs/placement_engineering [--dry-run]
-Validates the pack folder (manifest.yaml + questions/*.json), then publishes an immutable version."""
+"""Pack loader CLI.  python scripts/load_pack.py <pack folder> [--dry-run]
+Accepts the coach app's pack format (manifest.json + content.json, e.g. ../packs/placement) or the backend's
+YAML format (manifest.yaml + questions/*.json). Validates, then publishes an immutable version."""
 import asyncio, json, pathlib, sys
 
 import yaml
@@ -8,6 +9,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app.core import db  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
 from app.modules.learning.code_content import validate_code_problems  # noqa: E402
+from app.modules.packs.app_format import (content_availability, read_app_pack, to_backend_manifest,  # noqa: E402
+                                         to_backend_questions)
 from app.modules.packs.manifest import PackValidationError, validate_pack  # noqa: E402
 from app.modules.packs.service import publish  # noqa: E402
 
@@ -23,7 +26,13 @@ def read_pack(folder: pathlib.Path):
 
 
 async def main(folder: str, dry: bool) -> int:
-    manifest, questions, raw_coding_problems = read_pack(pathlib.Path(folder))
+    app_manifest = availability = None
+    if (pathlib.Path(folder) / "manifest.json").exists():   # coach app format (canonical)
+        app_manifest, content = read_app_pack(folder)
+        manifest, questions, raw_coding_problems = to_backend_manifest(app_manifest), to_backend_questions(content), []
+        availability = content_availability(content)
+    else:
+        manifest, questions, raw_coding_problems = read_pack(pathlib.Path(folder))
     try:
         vp = validate_pack(manifest, questions)
         coding_problems = validate_code_problems(
@@ -42,7 +51,7 @@ async def main(folder: str, dry: bool) -> int:
     await db.init_pool()
     try:
         async with db.tx(role="system") as conn:
-            print("published:", await publish(conn, vp, None, coding_problems))
+            print("published:", await publish(conn, vp, None, coding_problems, app_manifest, availability))
     except AppError as e:
         print("NOT PUBLISHED:", e.message)
         return 1

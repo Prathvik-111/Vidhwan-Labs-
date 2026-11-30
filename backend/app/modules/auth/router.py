@@ -204,11 +204,17 @@ async def signup(body: SignupIn, request: Request):
                                        "VALUES($1,$2,$3,$4)", invite_tenant, invite["cohort_id"], mid,
                                        "coach" if invite["role"] == "coach" else "learner")
                 await conn.execute("UPDATE invites SET used_at=now() WHERE id=$1", invite["id"])
-            else:  # personal workspace: the user administers their own tenant
+            else:  # personal workspace: the user is its learner; self-serve packs are enabled for them
                 await conn.execute("INSERT INTO tenants(id,name,type) VALUES($1,$2,'personal')", tenant_id,
                                    f"{body.email.split('@')[0][:80]}'s workspace")
-                await conn.execute("INSERT INTO memberships(tenant_id,user_id,role) VALUES($1,$2,'tenant_admin')",
+                await conn.execute("INSERT INTO memberships(tenant_id,user_id,role) VALUES($1,$2,'learner')",
                                    tenant_id, user_id)
+                if s.personal_pack_list:
+                    await conn.execute(
+                        "INSERT INTO tenant_packs(tenant_id,pack_version_id,enabled) "
+                        "SELECT DISTINCT ON (pack_id) $1::uuid, id, true FROM pack_versions "
+                        "WHERE pack_id = ANY($2::text[]) AND status='published' ORDER BY pack_id, published_at DESC",
+                        tenant_id, s.personal_pack_list)
             await audit.log(conn, tenant_id=invite_tenant or tenant_id, actor_id=user_id, action="auth.signup",
                             target_type="user", target_id=user_id, ip_hash=client_ip_hash(request))
             if not pre_verified:

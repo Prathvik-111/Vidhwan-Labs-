@@ -138,9 +138,25 @@ def pack(client, admin):
     return manifest
 
 
+def make_org_admin(c, admin, prefix="orgadm") -> User:
+    """A tenant admin of a fresh organisation (created by the platform admin and joined by invite)."""
+    r = c.post(f"{API}/tenants", headers=admin.h(), json={"name": f"Org {uuid.uuid4().hex[:6]}", "type": "college"})
+    assert r.status_code in (200, 201), r.text
+    tid = r.json()["data"]["id"]
+    r = c.post(f"{API}/tenants/{tid}/invites", headers=admin.h(tenant=tid), json={"role": "tenant_admin"})
+    assert r.status_code in (200, 201), r.text
+    return make_user(c, prefix, invite=r.json()["data"]["inviteToken"])
+
+
+def enable_pack(tenant_id: str, pack_id: str = "placement_engineering") -> None:
+    """Operator action: self-signup users are learners in their personal workspace and cannot enable packs."""
+    owner_sql("INSERT INTO tenant_packs(tenant_id,pack_version_id,enabled) SELECT $1::uuid, id, true FROM pack_versions "
+              "WHERE pack_id=$2 AND status='published' ORDER BY published_at DESC LIMIT 1 "
+              "ON CONFLICT (tenant_id,pack_version_id) DO UPDATE SET enabled=true", uuid.UUID(tenant_id), pack_id)
+
+
 def activate_pack(c, u: User, minutes=60):
-    r = c.post(f"{API}/tenants/{u.tenant_id}/packs", json={"packId": "placement_engineering"}, headers=u.h())
-    assert r.status_code == 201, r.text
+    enable_pack(u.tenant_id)
     r = c.post(f"{API}/learners/me/packs/placement_engineering/activate", headers=u.h(idem=True),
                json={"goal": "get_placed", "dailyMinutes": minutes, "fields": {"target_role": "Backend"}})
     assert r.status_code == 201, r.text

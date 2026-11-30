@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30)
+- Coach app design system v3 on its own class namespace (one stylesheet), redesigned learner home, responsive shell (sidebar → icon rail → bottom tabs), readable type (12px floor) on the public website, screenshots of every page in `docs/screenshots/`.
+- Backend serves the app contract for sign-in and onboarding (ADR 12): app-format packs (`scripts/load_pack.py ../packs/<id>`), `GET /tenants/{id}/packs`, app manifest projection, `GET /consents`, `/me` fields (`textSize`, `onboardingComplete`, `tenantStatus`, `enabledPacks`, `deletionRequest`), activation `packVersion` / age-band checks; migration 012; `tests/test_app_contract.py`.
+- Real-stack test harness (`scripts/real-stack/`): FastAPI + Postgres + mail service + local SMTP sink, driven by Playwright through signup, emailed verification link, emailed OTP sign-in, onboarding, password reset and new-device alert.
+
+### Changed (2026-11-30)
+- Brand is **Vidhwan Labs** across the app, emails, PWA manifest and public website (legal name configurable with `VITE_COMPANY_LEGAL_NAME`).
+- AI gateway models: Groq retired the Llama 3.x models; now `openai/gpt-oss-20b` / `openai/gpt-oss-120b` with `AI_REASONING_EFFORT=low` (verified live).
+- Self-signup users are learners in their personal workspace (were its tenant admin).
+
+### Fixed (2026-11-30)
+- The app never authenticated against the real API (no bearer token); every signed-in call failed.
+- Signup returned 500 (interval parameters), the API failed to import on Python < 3.14, cache refresh lacked a grant (migration 011).
+- Progress page crashed when opened before the pack manifest loaded; onboarding language choice reverted when the manifest arrived late; phone tab bar wrapped; duplicate "(optional)" on pack fields.
+- Groq `json_validate_failed` was treated as an outage (tripping the circuit breaker) instead of invalid output.
+
 ### Added
 - Email verification on signup (link, resend, 24 h expiry), sign-in with an emailed 6-digit code, password reset emails with a real link, and new-browser login alerts.
 - `mail-service/`: internal Nodemailer service with signed requests, escaped templates, link allow-list, Dockerfile, k8s manifest + NetworkPolicy.

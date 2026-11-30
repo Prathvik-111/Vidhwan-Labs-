@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # Strong-model prices; unset = same as economy. Budgets are only right if these match the provider's price list.
     ai_cost_per_1k_input_strong: float | None = None
     ai_cost_per_1k_output_strong: float | None = None
+    # Packs enabled in every new personal (self-signup) workspace; organisations enable theirs explicitly.
+    personal_workspace_packs: str = "placement,adult_english"   # comma-separated pack ids; empty = none
     ai_cache_ttl_seconds: int = Field(default=30 * 24 * 60 * 60, ge=60, le=365 * 24 * 60 * 60)
 
     judge0_base_url: str = ""
@@ -152,6 +154,10 @@ class Settings(BaseSettings):
             if self.judge0_base_url and not self.judge0_base_url.startswith(("http://", "https://")):
                 raise ValueError("JUDGE0_BASE_URL must be an HTTP(S) URL")
         return self
+
+    @property
+    def personal_pack_list(self) -> list[str]:
+        return [x.strip() for x in self.personal_workspace_packs.split(",") if x.strip()]
 
     @property
     def locales(self) -> list[str]:

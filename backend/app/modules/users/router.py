@@ -1,4 +1,5 @@
 """Module: users. /me profile, consent recording, account deletion request."""
+from typing import Literal
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -14,23 +15,35 @@ router = APIRouter(tags=["users"])
 
 
 async def _profile(conn, ctx: Ctx) -> dict:
-    u = await conn.fetchrow("SELECT id,email_normalized,display_name,preferred_language,age_band,timezone,"
-                            " (pin_hash IS NOT NULL) AS has_pin "
+    u = await conn.fetchrow("SELECT id,email_normalized,display_name,preferred_language,age_band,timezone,text_size,"
+                            " onboarding_completed, (pin_hash IS NOT NULL) AS has_pin "
                             "FROM users WHERE id=$1", ctx.user_id)
-    mem = await conn.fetch("SELECT m.id, m.tenant_id, m.role, t.name, t.type FROM memberships m "
+    mem = await conn.fetch("SELECT m.id, m.tenant_id, m.role, t.name, t.type, t.status FROM memberships m "
                            "JOIN tenants t ON t.id=m.tenant_id WHERE m.user_id=$1 AND m.status='active' "
                            "ORDER BY m.joined_at", ctx.user_id)
+    # Packs enabled for the ACTIVE tenant (RLS scopes tenant_packs to it); other memberships list theirs once active.
+    enabled = await conn.fetch(
+        "SELECT pv.pack_id, pv.manifest_json->>'display_name' AS name, pv.app_manifest_json->'display_name' AS app_name, "
+        "pv.manifest_json->>'safety_profile' AS safety FROM tenant_packs tp JOIN pack_versions pv ON pv.id=tp.pack_version_id "
+        "WHERE tp.tenant_id=$1 AND tp.enabled AND pv.status='published' ORDER BY pv.pack_id", ctx.tenant_id)
+    enabled_packs = [{"packId": r["pack_id"], "displayName": r["app_name"] or {"en": r["name"]}, "safetyProfile": r["safety"]}
+                     for r in enabled]
+    deletion = await conn.fetchrow("SELECT id,status,requested_at FROM deletion_requests WHERE user_id=$1 "
+                                   "ORDER BY requested_at DESC LIMIT 1", ctx.user_id)
     cons = await conn.fetch("SELECT DISTINCT ON (consent_type) consent_type, status, consent_version, created_at "
                             "FROM consents WHERE user_id=$1 ORDER BY consent_type, created_at DESC", ctx.user_id)
     user = {"id": u["id"], "email": u["email_normalized"], "displayName": u["display_name"],
             "preferredLanguage": u["preferred_language"], "ageBand": u["age_band"], "timezone": u["timezone"],
-            "hasPin": u["has_pin"]}
+            "hasPin": u["has_pin"], "textSize": u["text_size"], "onboardingComplete": u["onboarding_completed"]}
     memberships = [{"membershipId": m["id"], "tenantId": m["tenant_id"], "tenantName": m["name"],
-                    "tenantType": m["type"], "role": m["role"]} for m in mem]
+                    "tenantType": m["type"], "tenantStatus": m["status"], "role": m["role"],
+                    "enabledPacks": enabled_packs if m["tenant_id"] == ctx.tenant_id else []} for m in mem]
     consent_summary = [{"type": c["consent_type"], "status": c["status"], "version": c["consent_version"],
                         "at": c["created_at"]} for c in cons]
     return {**user, "user": user, "activeTenantId": ctx.tenant_id, "activeRole": ctx.role,
-            "memberships": memberships, "consentSummary": consent_summary}
+            "memberships": memberships, "consentSummary": consent_summary,
+            "deletionRequest": deletion and {"id": deletion["id"], "status": deletion["status"],
+                                             "requestedAt": deletion["requested_at"]}}
 
 
 @router.get("/me")
@@ -46,6 +59,7 @@ class PatchMe(BaseModel):
     preferredLanguage: Locale = None  # type: ignore[assignment]
     ageBand: str = None  # type: ignore[assignment]
     timezone: Timezone = None  # type: ignore[assignment]
+    textSize: Literal["normal", "large"] = None  # type: ignore[assignment]
 
     @model_validator(mode="after")
     def _checks(self):
@@ -58,12 +72,14 @@ class PatchMe(BaseModel):
 
 
 _COLS = {"displayName": "display_name", "preferredLanguage": "preferred_language",
-         "ageBand": "age_band", "timezone": "timezone"}
+         "ageBand": "age_band", "timezone": "timezone", "textSize": "text_size"}
 
 
 @router.patch("/me")
 async def patch_me(body: PatchMe, ctx: Ctx = Depends(get_ctx)):
     changes = {_COLS[f]: getattr(body, f) for f in body.model_fields_set}  # column names come from a whitelist
+    if "displayName" in body.model_fields_set:
+        changes["onboarding_completed"] = True   # the learner confirmed their profile (onboarding "about you" step)
     async with db.tx(ctx) as conn:
         if changes:
             sets = ", ".join(f"{c}=${i + 2}" for i, c in enumerate(changes))
@@ -80,6 +96,7 @@ class ConsentIn(BaseModel):
     granted: bool | None = None
     userId: str | None = None  # only for guardian consent recorded by a tenant admin
     evidenceRef: str | None = None
+    guardian: dict | None = None  # sent by the app's on-device guardian step; guardian consent still needs an admin
     status: str = "granted"
 
     @model_validator(mode="after")
@@ -90,6 +107,8 @@ class ConsentIn(BaseModel):
             raise ValueError("consentType is required")
         if self.consentType not in ("learner", "guardian", "profile", "voice"):
             raise ValueError("consentType must be learner, guardian, profile or voice")
+        if self.consentType == "profile":   # the app's name for the learner's own consent
+            self.consentType = "learner"
         if self.granted is True:
             self.status = "granted"
         elif self.granted is False:
@@ -130,7 +149,8 @@ async def record_consent(body: ConsentIn, request: Request, ctx: Ctx = Depends(g
                 body.status, body.evidenceRef, ctx.user_id)
             await audit.log(conn, tenant_id=ctx.tenant_id, actor_id=ctx.user_id, action="consent.recorded",
                             target_type="user", target_id=target, metadata={"type": body.consentType, "status": body.status})
-            return {"id": cid, "userId": target, "type": body.consentType, "status": body.status}
+            return {"id": cid, "userId": target, "packId": body.packId, "type": _APP_TYPE.get(body.consentType, body.consentType),
+                    "version": body.version, "status": body.status, "grantedAt": await conn.fetchval("SELECT now()")}
         status, data = await idempotency.run(conn, ctx, request, key, body.model_dump(), work, status=201)
     return ok(data, status)
 
@@ -242,3 +262,18 @@ async def put_onboarding_draft(body: OnboardingDraftIn, ctx: Ctx = Depends(get_c
             "ON CONFLICT(user_id) DO UPDATE SET draft_json=EXCLUDED.draft_json,updated_at=now()",
             ctx.user_id, body.model_dump())
     return ok(body.model_dump())
+
+
+# The app calls the learner's own consent "profile"; the backend stores it as "learner" (one concept, two names).
+_APP_TYPE = {"learner": "profile"}
+
+
+@router.get("/consents")
+async def list_consents(ctx: Ctx = Depends(get_ctx)):
+    async with db.tx(ctx) as conn:
+        rows = await conn.fetch("SELECT id,consent_type,consent_version,status,created_at FROM consents "
+                                "WHERE user_id=$1 AND tenant_id=$2 ORDER BY created_at DESC", ctx.user_id, ctx.tenant_id)
+    return ok([{"id": r["id"], "packId": None, "type": _APP_TYPE.get(r["consent_type"], r["consent_type"]),
+                "version": r["consent_version"], "status": r["status"],
+                "grantedAt": r["created_at"] if r["status"] == "granted" else None,
+                "revokedAt": r["created_at"] if r["status"] == "revoked" else None, "guardian": None} for r in rows])

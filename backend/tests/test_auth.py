@@ -46,7 +46,7 @@ def test_protected_routes_need_a_valid_token(client):
 def test_me_profile_and_patch_null_vs_omitted(client):
     u = make_user(client)
     me = client.get(f"{API}/me", headers=u.h()).json()["data"]
-    assert me["email"] == u.email and me["memberships"][0]["role"] == "tenant_admin" and "password_hash" not in str(me)
+    assert me["email"] == u.email and me["memberships"][0]["role"] == "learner" and "password_hash" not in str(me)
     r = client.patch(f"{API}/me", headers=u.h(), json={"displayName": "Asha K", "timezone": "Asia/Kolkata"})
     assert r.status_code == 200 and r.json()["data"]["displayName"] == "Asha K"
     assert client.patch(f"{API}/me", headers=u.h(), json={"displayName": None}).status_code == 422     # null rejected

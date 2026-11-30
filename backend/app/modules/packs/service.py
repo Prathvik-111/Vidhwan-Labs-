@@ -24,15 +24,18 @@ async def get_manifest(conn, pack_version_id: UUID) -> Manifest:
     return m
 
 
-async def publish(conn, vp: ValidatedPack, actor_id, code_problems: list[CodeProblem] | None = None) -> dict:
-    """One transaction: version row + taxonomy + questions. All-or-nothing; version is then immutable."""
+async def publish(conn, vp: ValidatedPack, actor_id, code_problems: list[CodeProblem] | None = None,
+                  app_manifest: dict | None = None, app_availability: list[str] | None = None) -> dict:
+    """One transaction: version row + taxonomy + questions. All-or-nothing; version is then immutable.
+    `app_manifest` is the coach app's original pack manifest (app_format.py), stored for its projection."""
     m = vp.manifest
     pv_id = uuid.uuid4()
     try:
         await conn.execute(
-            "INSERT INTO pack_versions(id,pack_id,version,manifest_json,manifest_hash,status,schema_version,published_at) "
-            "VALUES($1,$2,$3,$4,$5,'published',$6,$7)",
-            pv_id, m.pack_id, m.version, vp.manifest_json, vp.manifest_hash, m.schema_version, datetime.now(timezone.utc))
+            "INSERT INTO pack_versions(id,pack_id,version,manifest_json,manifest_hash,status,schema_version,published_at,"
+            "app_manifest_json,app_content_availability) VALUES($1,$2,$3,$4,$5,'published',$6,$7,$8,$9)",
+            pv_id, m.pack_id, m.version, vp.manifest_json, vp.manifest_hash, m.schema_version, datetime.now(timezone.utc),
+            app_manifest, app_availability or [])
     except asyncpg.UniqueViolationError:
         raise err("CONFLICT", f"{m.pack_id} {m.version} is already published. Published versions are immutable; bump the version.")
     ids = {f.node.code: uuid.uuid4() for f in vp.nodes}
@@ -69,7 +72,7 @@ def validate_profile_fields(defs: list[ProfileField], values: dict) -> dict[str,
             errs[f"fields.{k}"] = "unknown field"
     for d in defs:
         v = values.get(d.key)
-        if v is None:
+        if v is None or v == "":   # a blank optional field means "not provided" (same rule as the app)
             if d.required:
                 errs[f"fields.{d.key}"] = "required"
             continue

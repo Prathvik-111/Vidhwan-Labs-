@@ -1,0 +1,134 @@
+"""The coach app's contract served from the real database (ADR 12): app-format packs, onboarding and /me."""
+import pathlib
+import uuid
+
+import pytest
+
+from app.core import db
+from app.core.errors import AppError
+from app.modules.packs.app_format import (content_availability, read_app_pack, to_backend_manifest,
+                                          to_backend_questions)
+from app.modules.packs.manifest import validate_pack
+from app.modules.packs.service import publish
+
+from .conftest import API, enable_pack, make_user, owner_sql
+
+APP_PACKS = pathlib.Path(__file__).resolve().parents[2] / "packs"
+
+
+async def _publish_app_pack(name: str):
+    manifest, content = read_app_pack(APP_PACKS / name)
+    vp = validate_pack(to_backend_manifest(manifest), to_backend_questions(content))
+    try:
+        async with db.tx(role="system") as conn:
+            await publish(conn, vp, None, None, manifest, content_availability(content))
+    except AppError as e:          # already published by an earlier run (versions are immutable)
+        assert e.code == "CONFLICT"
+
+
+@pytest.fixture(scope="session")
+def app_packs(client):
+    for name in ("placement", "school", "adult_english"):
+        client.portal.call(_publish_app_pack, name)
+
+
+@pytest.mark.parametrize("name", ["placement", "school", "adult_english"])
+def test_every_app_pack_converts_and_passes_backend_validation(name):
+    manifest, content = read_app_pack(APP_PACKS / name)
+    vp = validate_pack(to_backend_manifest(manifest), to_backend_questions(content))
+    assert vp.manifest.pack_id == manifest["pack_id"] and len(vp.questions) == len(content["questions"])
+    if manifest["safety_profile"] == "minor_safe":
+        assert "ai_conversation" not in vp.manifest.activities and "guardian" in vp.manifest.consent_requirements
+
+
+def test_self_signup_is_a_learner_with_the_default_packs(client, app_packs):
+    u = make_user(client)
+    me = client.get(f"{API}/me", headers=u.h()).json()["data"]
+    m = me["memberships"][0]
+    assert m["role"] == "learner" and m["tenantStatus"] == "active"
+    assert {p["packId"] for p in m["enabledPacks"]} == {"placement", "adult_english"}
+    assert me["user"]["textSize"] == "normal" and me["deletionRequest"] is None
+    packs = client.get(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h()).json()["data"]
+    assert {p["packId"] for p in packs} == {"placement", "adult_english"}
+    assert all(p["activated"] is False and p["displayName"]["hi"] for p in packs)
+
+
+def test_tenant_packs_cannot_be_listed_for_another_tenant(client, app_packs):
+    a, b = make_user(client), make_user(client)
+    r = client.get(f"{API}/tenants/{a.tenant_id}/packs", headers=b.h())
+    assert r.status_code == 404
+
+
+def test_manifest_is_the_app_projection_without_secrets(client, app_packs):
+    u = make_user(client)
+    m = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]
+    assert m["packId"] == "placement" and m["plan"]["allowedDailyMinutes"] == [30, 60, 120]
+    assert m["assessment"]["templateId"] and m["consent"]["version"] and m["goalTypes"][0]["label"]["hi"]
+    assert "quiz:aptitude.quant" in m["contentAvailability"]
+    assert {t["code"]: t["parentCode"] for t in m["taxonomy"]}["aptitude.quant"] == "aptitude"
+    text = str(m)
+    assert "answer" not in text and "prompts" not in m and "ai_limits_per_day" not in m
+
+
+def test_onboarding_flag_text_size_and_profile_consent(client, app_packs):
+    u = make_user(client)
+    owner_sql("UPDATE users SET onboarding_completed=false WHERE id=$1", uuid.UUID(u.user_id))  # a brand-new signup
+    assert client.get(f"{API}/me", headers=u.h()).json()["data"]["user"]["onboardingComplete"] is False
+    r = client.patch(f"{API}/me", headers=u.h(), json={"displayName": "Asha", "preferredLanguage": "hi",
+                                                        "timezone": "Asia/Kolkata", "ageBand": "18_24", "textSize": "large"})
+    assert r.status_code == 200, r.text
+    me = client.get(f"{API}/me", headers=u.h()).json()["data"]["user"]
+    assert me["onboardingComplete"] is True and me["textSize"] == "large"
+    assert client.patch(f"{API}/me", headers=u.h(), json={"textSize": "huge"}).status_code == 422
+    r = client.post(f"{API}/consents", headers=u.h(idem=True),
+                    json={"packId": "placement", "type": "profile", "version": "2026-11-placement-v1", "granted": True})
+    assert r.status_code == 201 and r.json()["data"]["type"] == "profile", r.text
+    listed = client.get(f"{API}/consents", headers=u.h()).json()["data"]
+    assert listed[0]["type"] == "profile" and listed[0]["status"] == "granted" and listed[0]["grantedAt"]
+    # stored under the backend's name, so the activation consent check sees it
+    assert owner_sql("SELECT consent_type FROM consents WHERE id=$1", uuid.UUID(listed[0]["id"]))[0]["consent_type"] == "learner"
+
+
+def test_learner_cannot_record_guardian_consent_on_their_own(client, app_packs):
+    u = make_user(client)
+    r = client.post(f"{API}/consents", headers=u.h(idem=True), json={
+        "packId": "placement", "type": "guardian", "version": "v1", "granted": True,
+        "guardian": {"name": "Parent", "relationship": "parent", "confirmed": True}})
+    assert r.status_code == 403   # verifiable guardian consent is recorded by the organisation (ADR 12)
+
+
+def _onboard(client, u, age_band="18_24", **body):
+    client.patch(f"{API}/me", headers=u.h(), json={"displayName": "Asha", "ageBand": age_band})
+    payload = {"goal": "get_placed", "dailyMinutes": 60, "fields": {"branch": "cse", "graduation_year": "2027"},
+               "consentVersion": "2026-11-placement-v1", **body}
+    return client.post(f"{API}/learners/me/packs/placement/activate", headers=u.h(idem=True), json=payload)
+
+
+def test_activation_follows_the_app_contract(client, app_packs):
+    u = make_user(client)
+    fields = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]["profileFields"]
+    required = {f["key"]: f for f in fields if f["required"]}
+    values = {k: (f["options"][0]["value"] if f["type"] == "select" else "x") for k, f in required.items()}
+    r = _onboard(client, u, packVersion="1.0.0", fields=values)
+    assert r.status_code == 201, r.text
+    d = r.json()["data"]
+    assert d["learnerPack"] == {"packId": "placement", "goal": "get_placed", "dailyMinutes": 60, "packVersion": "1.0.0"}
+    assert d["next"] in ("assessment", "plan")
+    packs = {p["packId"]: p for p in client.get(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h()).json()["data"]}
+    assert packs["placement"]["activated"] is True and packs["placement"]["learnerPack"]["dailyMinutes"] == 60
+
+
+def test_activation_rejects_a_stale_pack_version_and_a_wrong_age_band(client, app_packs):
+    u = make_user(client)
+    r = _onboard(client, u, packVersion="0.9.0")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "PACK_VERSION_CONFLICT"
+    v = make_user(client)
+    r = _onboard(client, v, age_band="13_15")
+    assert r.status_code == 422 and "ageBand" in r.json()["error"]["fieldErrors"]
+
+
+def test_existing_yaml_packs_keep_the_backend_projection(client, pack):
+    u = make_user(client)
+    enable_pack(u.tenant_id)
+    m = client.get(f"{API}/packs/placement_engineering/manifest", headers=u.h()).json()["data"]
+    assert m["packId"] == "placement_engineering" and "enabledActivities" in m

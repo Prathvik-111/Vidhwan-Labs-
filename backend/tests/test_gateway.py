@@ -5,7 +5,7 @@ import pytest
 
 from app.modules.gateway import providers
 from app.modules.gateway.providers import ProviderError, ProviderResult
-from .conftest import API, make_user, activate_pack, take_assessment, owner_sql, SAMPLE_Q
+from .conftest import API, make_org_admin, make_user, activate_pack, take_assessment, owner_sql, SAMPLE_Q
 
 
 class FakeProvider:
@@ -164,13 +164,17 @@ def test_tenant_budget_is_enforced_and_usage_console_reports(client, admin, lear
     a, _ = take_assessment(client, learner)
     r = _explain(client, learner, a, _without_prewritten(client, learner, a)[0])
     assert r.status_code == 429 and r.json()["error"]["code"] == "QUOTA_EXCEEDED"
-    u = client.get(f"{API}/admin/usage", headers=learner.h()).json()["data"]            # personal workspace: user is its admin
+    # the usage console is for operators: a platform admin entering the learner's workspace
+    u = client.get(f"{API}/admin/usage", headers=admin.h(tenant=learner.tenant_id)).json()["data"]
     assert u["totals"]["limitHits"] == 1 and u["totals"]["providerCalls"] == 0
-    assert client.get(f"{API}/admin/usage", params={"from": "2030-01-01", "to": "2029-01-01"}, headers=learner.h()).status_code == 422
+    assert client.get(f"{API}/admin/usage", params={"from": "2030-01-01", "to": "2029-01-01"}, headers=admin.h(tenant=learner.tenant_id)).status_code == 422
+    assert client.get(f"{API}/admin/usage", headers=learner.h()).status_code == 403   # learners never see it
 
 
-def test_tenant_admin_cannot_raise_own_budget(client, learner):
-    r = client.patch(f"{API}/tenants/{learner.tenant_id}", headers=learner.h(), json={"settings": {"ai_monthly_budget": 99999}})
+def test_tenant_admin_cannot_raise_own_budget(client, admin):
+    ta = make_org_admin(client, admin)
+    r = client.patch(f"{API}/tenants/{ta.tenant_id}", headers=ta.h(), json={"settings": {"ai_monthly_budget": 99999}})
     assert r.status_code == 403
-    r = client.patch(f"{API}/tenants/{learner.tenant_id}", headers=learner.h(), json={"name": "My Space"})
-    assert r.status_code == 200 and r.json()["data"]["name"] == "My Space"
+    name = f"My Space {uuid.uuid4().hex[:6]}"   # tenant names are unique across the database
+    r = client.patch(f"{API}/tenants/{ta.tenant_id}", headers=ta.h(), json={"name": name})
+    assert r.status_code == 200 and r.json()["data"]["name"] == name

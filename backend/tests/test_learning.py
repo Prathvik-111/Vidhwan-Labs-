@@ -1,6 +1,6 @@
 import uuid
 
-from .conftest import ANSWERS, API, activate_pack, make_user, take_assessment, owner_sql
+from .conftest import ANSWERS, API, activate_pack, make_user, take_assessment, owner_sql, enable_pack
 
 
 def test_pack_validate_rejects_bad_weights_with_field_path(client, admin, pack):
@@ -28,14 +28,14 @@ def test_published_pack_is_immutable(client, admin, pack):
 
 
 def test_learner_sees_pack_projection_without_secrets(client, learner):
-    packs = client.get(f"{API}/packs", headers=learner.h()).json()["data"]
-    assert [p["packId"] for p in packs] == ["placement_engineering"]
-    assert "prompts" not in packs[0] and "taxonomy" not in packs[0] and packs[0]["labels"]["score_name"] == "Readiness Score"
+    packs = {p["packId"]: p for p in client.get(f"{API}/packs", headers=learner.h()).json()["data"]}
+    p = packs["placement_engineering"]   # personal workspaces also get the default self-serve packs
+    assert "prompts" not in p and "taxonomy" not in p and p["labels"]["score_name"] == "Readiness Score"
 
 
 def test_activation_validation(client, pack):
     u = make_user(client)
-    client.post(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h(), json={"packId": "placement_engineering"})
+    enable_pack(u.tenant_id)
     r = client.post(f"{API}/learners/me/packs/placement_engineering/activate", headers=u.h(idem=True),
                     json={"goal": "world_domination", "dailyMinutes": 7, "fields": {"nope": 1}})
     fe = r.json()["error"]["fieldErrors"]

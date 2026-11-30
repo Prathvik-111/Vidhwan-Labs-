@@ -5,7 +5,7 @@ import uuid
 import asyncpg
 import pytest
 
-from .conftest import ANSWERS, API, activate_pack, make_user, owner_sql, take_assessment
+from .conftest import ANSWERS, API, activate_pack, make_org_admin, make_user, owner_sql, take_assessment
 
 APP_DSN = os.environ["DATABASE_URL"]
 
@@ -17,8 +17,8 @@ def _cohort(c, admin_user, name=None):
     return r.json()["data"]["id"]
 
 
-def test_user_cannot_enter_or_read_another_tenant(client):
-    a, b = make_user(client, "ta"), make_user(client, "tb")
+def test_user_cannot_enter_or_read_another_tenant(client, admin):
+    a, b = make_org_admin(client, admin, "ta"), make_org_admin(client, admin, "tb")
     cid = _cohort(client, a)
     assert [x["id"] for x in client.get(f"{API}/tenants/{a.tenant_id}/cohorts", headers=a.h()).json()["data"]] == [cid]
     # B asks to act inside A's tenant: same 404 as an unknown tenant (no existence leak)
@@ -32,15 +32,15 @@ def test_user_cannot_enter_or_read_another_tenant(client):
     assert len(client.get(f"{API}/tenants", headers=b.h()).json()["data"]) == 1
 
 
-def test_client_supplied_tenant_id_in_body_is_ignored(client):
-    a, b = make_user(client, "ta"), make_user(client, "tb")
+def test_client_supplied_tenant_id_in_body_is_ignored(client, admin):
+    a, b = make_org_admin(client, admin, "ta"), make_org_admin(client, admin, "tb")
     r = client.post(f"{API}/tenants/{a.tenant_id}/cohorts", headers=a.h(idem=True), json={"name": "Mine", "tenantId": b.tenant_id})
     assert r.status_code == 422      # unknown field rejected outright
 
 
-def test_database_rls_blocks_cross_tenant_even_with_raw_sql(client):
+def test_database_rls_blocks_cross_tenant_even_with_raw_sql(client, admin):
     """Talk to Postgres directly as the app role: the DATABASE refuses, independent of any API code."""
-    a, b = make_user(client, "ra"), make_user(client, "rb")
+    a, b = make_org_admin(client, admin, "ra"), make_org_admin(client, admin, "rb")
     ca, cb = _cohort(client, a), _cohort(client, b)
 
     async def go():
@@ -68,9 +68,9 @@ def test_database_rls_blocks_cross_tenant_even_with_raw_sql(client):
     assert owner_sql("SELECT name FROM cohorts WHERE id=$1", uuid.UUID(cb))[0]["name"] != "hacked"
 
 
-def test_composite_fk_blocks_cross_tenant_links(client):
+def test_composite_fk_blocks_cross_tenant_links(client, admin):
     """Even a privileged writer cannot link a cohort in tenant A to a membership of tenant B."""
-    a, b = make_user(client, "fa"), make_user(client, "fb")
+    a, b = make_org_admin(client, admin, "fa"), make_org_admin(client, admin, "fb")
     ca = _cohort(client, a)
     async def go():
         conn = await asyncpg.connect(APP_DSN)
