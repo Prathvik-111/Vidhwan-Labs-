@@ -54,7 +54,8 @@ function Read-Secret([string]$prompt) {
   try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }
 }
 function Usable([string]$v) { return ($v -and $v.Trim() -ne "" -and $v -notmatch "^(replace|change-me)") }
-function Compose { & docker compose @args | Out-Host; return $LASTEXITCODE }   # show output, return only the exit code
+# Docker is always called as a plain statement (never piped or captured) so it keeps the real console:
+# its build display needs one ("failed to get console: The handle is invalid" otherwise).
 
 Write-Host "Vidhwan Labs - local setup" -ForegroundColor White
 
@@ -137,11 +138,13 @@ Ok "Website dependencies ready"
 $env:DB_PORT = "5433"           # keeps clear of any PostgreSQL already installed on this PC (port 5432)
 Set-Location $Backend
 Say "Building the API and email service (first time takes several minutes)"
-if ((Compose --profile setup build migrate app mail) -ne 0) { Fail "Docker build failed (see the messages above)." }
+& docker compose --profile setup build migrate app mail
+if ($LASTEXITCODE -ne 0) { Fail "Docker build failed (see the messages above)." }
 Ok "Built"
 
 Say "Starting the database"
-if ((Compose up -d db) -ne 0) { Fail "Could not start the database container." }
+& docker compose up -d db
+if ($LASTEXITCODE -ne 0) { Fail "Could not start the database container." }
 $healthy = $false
 for ($i = 0; $i -lt 60; $i++) {
   $h = (& docker compose ps db --format "{{.Health}}") 2>$null
@@ -152,7 +155,8 @@ if (-not $healthy) { Fail "The database did not become healthy. Run 'docker comp
 Ok "Database ready (localhost:5433)"
 
 Say "Preparing the database and learning packs"
-if ((Compose --profile setup run --rm -T migrate) -ne 0) { Fail "Database migration failed (see above)." }
+& docker compose --profile setup run --rm -T migrate
+if ($LASTEXITCODE -ne 0) { Fail "Database migration failed (see above)." }
 foreach ($p in @("placement", "school", "adult_english")) {
   $out = (& docker compose --profile setup run --rm -T migrate python scripts/load_pack.py "/packs/$p" 2>&1) | Out-String
   if ($out -match "published:") { Ok "Pack '$p' published" }
@@ -169,7 +173,8 @@ if ($adminPw) {
 }
 
 Say "Starting the API and the email service"
-if ((Compose up -d --force-recreate app mail) -ne 0) { Fail "Could not start the API (see above)." }
+& docker compose up -d --force-recreate app mail
+if ($LASTEXITCODE -ne 0) { Fail "Could not start the API (see above)." }
 $up = $false
 for ($i = 0; $i -lt 60; $i++) {
   try { $r = Invoke-WebRequest -UseBasicParsing -Uri "http://localhost:8000/docs" -TimeoutSec 3; if ($r.StatusCode -eq 200) { $up = $true; break } } catch { }
