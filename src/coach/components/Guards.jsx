@@ -31,7 +31,7 @@ export function RequirePermission({ permission, children }) {
 export function RequireLearner({ children }) {
   const { role, user, packsLoaded, activePackId } = useSession();
   if (role !== "learner") return <AccessDenied />;
-  if (!packsLoaded) return <div className="generic-platform"><Skeleton lines={5} /></div>;
+  if (!packsLoaded) return <div className="vc-page"><Skeleton lines={5} /></div>;
   if (!user.onboardingComplete || !activePackId) return <Navigate to="/app/onboarding" replace />;
   return children;
 }
@@ -39,7 +39,7 @@ export function RequireLearner({ children }) {
 export function AccessDenied() {
   const { t } = useTranslation();
   return (
-    <div className="generic-platform"><div className="vc-empty vc-empty-large" role="alert">
+    <div className="vc-page"><div className="vc-empty vc-empty-large" role="alert">
       <ShieldAlert size={30} aria-hidden="true" />
       <h1 tabIndex={-1} data-page-title>{t("errors.accessDeniedTitle")}</h1>
       <p>{t("errors.accessDeniedBody")}</p>
@@ -51,7 +51,7 @@ export function AccessDenied() {
 export function NotFoundView() {
   const { t } = useTranslation();
   return (
-    <div className="generic-platform"><div className="vc-empty vc-empty-large">
+    <div className="vc-page"><div className="vc-empty vc-empty-large">
       <SearchX size={30} aria-hidden="true" />
       <h1 tabIndex={-1} data-page-title>{t("errors.notFoundTitle")}</h1>
       <p>{t("errors.notFoundBody")}</p>
@@ -67,7 +67,7 @@ export function PageError({ error, onRetry }) {
   if (error.status === 403) return <AccessDenied />;
   if (error.status === 404) return <NotFoundView />;
   return (
-    <div className="generic-platform"><div className="vc-empty vc-empty-large" role="alert">
+    <div className="vc-page"><div className="vc-empty vc-empty-large" role="alert">
       <h1 tabIndex={-1} data-page-title>{t(`errors.${error.code}`, { defaultValue: t("errors.INTERNAL_ERROR") })}</h1>
       {error.requestId && <p className="vc-ref">{t("common.requestRef", { id: error.requestId })}</p>}
       {onRetry && <Button onClick={onRetry}>{t("common.retry")}</Button>}

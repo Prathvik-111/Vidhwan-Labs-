@@ -19,8 +19,8 @@ export default defineConfig(({ mode }) => {
         registerType: "autoUpdate",
         includeAssets: ["favicon.svg", "robots.txt", "icons/apple-touch-icon.png"],
         manifest: {
-          name: "Vidhwan Learning",
-          short_name: "Vidhwan",
+          name: "Vidhwan Labs",
+          short_name: "Vidhwan Labs",
           description: "Personal AI-assisted coaching: assess, plan, practise and track progress.",
           start_url: "/app",
           scope: "/",

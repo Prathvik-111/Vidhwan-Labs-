@@ -41,11 +41,11 @@ export function CoachDashboardPage() {
   const data = summary.data;
   const maxBin = Math.max(1, ...(data?.distribution.map((bin) => bin.count) ?? [1]));
   return (
-    <div className="generic-platform role-dashboard">
+    <div className="vc-page role-dashboard">
       <PageHeader kicker={t("coach.kicker")} title={t("coach.title")}>
         {cohortId && <DataTableExport endpoint="coach/reports/export" body={{ cohortId, packId: activePack, format: "csv" }} allowed={can(role, "coach.reports.export")} />}
       </PageHeader>
-      <p className="generic-subtitle">{t("coach.subtitle")}</p>
+      <p className="vc-subtitle">{t("coach.subtitle")}</p>
       {!cohorts.data ? <Skeleton lines={5} /> : cohorts.data.length === 0 ? <EmptyState title={t("coach.noCohorts")}>{t("coach.noCohortsBody")}</EmptyState> : (
         <>
           <div className="vc-filters">
@@ -55,35 +55,35 @@ export function CoachDashboardPage() {
           <ErrorBanner error={summary.error} onRetry={summary.refetch} />
           {!data ? <Skeleton lines={6} /> : (
             <>
-              <div className="role-metrics">
+              <div className="vc-role-metrics">
                 <div><span>{t("coach.learners")}</span><strong>{data.learnerCount}</strong></div>
                 <div><span>{t("coach.planCompletion")}</span><strong>{pct(data.planCompletion7d)}</strong></div>
                 <div><span>{t("coach.needsSupport")}</span><strong>{data.needsSupport.length}</strong></div>
                 <div><span>{t("coach.topicsTracked")}</span><strong>{data.topicAverages.filter((topic) => topic.average !== null).length}</strong></div>
               </div>
-              <div className="role-content-grid">
-                <Card kicker={t("coach.distributionKicker")} title={t("coach.distribution")} className="role-chart">
-                  <div className="role-bars" role="img" aria-label={t("coach.distributionAria", { values: data.distribution.map((bin) => `${bin.range}: ${bin.count}`).join(", ") })}>
+              <div className="vc-role-content-grid">
+                <Card kicker={t("coach.distributionKicker")} title={t("coach.distribution")} className="vc-role-chart">
+                  <div className="vc-role-bars" role="img" aria-label={t("coach.distributionAria", { values: data.distribution.map((bin) => `${bin.range}: ${bin.count}`).join(", ") })}>
                     {data.distribution.map((bin) => <div key={bin.range}><i style={{ height: `${(bin.count / maxBin) * 100}%` }} /><span>{bin.range}</span></div>)}
                   </div>
                   <p className="vc-hint">{t("coach.noLeaderboard")}</p>
                 </Card>
-                <Card kicker={t("coach.followUp")} title={t("coach.needsSupport")} className="role-list">
+                <Card kicker={t("coach.followUp")} title={t("coach.needsSupport")} className="vc-role-list">
                   {data.needsSupport.length === 0 ? <p className="vc-hint">{t("coach.nobody")}</p> : data.needsSupport.map((learner) => (
-                    <div className="role-row vc-support-row" key={learner.learnerId}><strong>{learner.displayName}</strong><em>{learner.reasons.map((reason) => t(`coach.reason.${reason.code}`, { count: reason.count, threshold: reason.threshold, value: reason.value })).join(" · ")}</em></div>
+                    <div className="vc-role-row vc-support-row" key={learner.learnerId}><strong>{learner.displayName}</strong><em>{learner.reasons.map((reason) => t(`coach.reason.${reason.code}`, { count: reason.count, threshold: reason.threshold, value: reason.value })).join(" · ")}</em></div>
                   ))}
                   <p className="vc-hint">{t("coach.rule", { below: data.supportRule.mastery_below, count: data.supportRule.min_weak_topics, completion: Math.round(data.supportRule.plan_completion_below * 100) })}</p>
                 </Card>
               </div>
               <Card kicker={t("coach.topicsKicker")} title={t("coach.topicAverages")}>
-                <table className="vc-table"><thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("coach.average")}</th><th scope="col">{t("coach.learnersWithData")}</th></tr></thead>
+                <div className="vc-table-wrap"><table className="vc-table"><thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("coach.average")}</th><th scope="col">{t("coach.learnersWithData")}</th></tr></thead>
                   <tbody>{data.topicAverages.map((topic) => <tr key={topic.node}><th scope="row">{topicName(topic.node)}</th><td>{topic.average === null ? "—" : <><ProgressBar value={topic.average} label={topicName(topic.node)} /> {topic.average}%</>}</td><td>{topic.learners}</td></tr>)}</tbody>
-                </table>
+                </table></div>
               </Card>
               <Card kicker={t("coach.learnersKicker")} title={t("coach.learnerTable")}>
-                <table className="vc-table"><thead><tr><th scope="col">{t("coach.learner")}</th><th scope="col">{t("coach.scoreOrLevel")}</th><th scope="col">{t("progress.confidence")}</th><th scope="col">{t("progress.weakTitle")}</th><th scope="col">{t("coach.planCompletion")}</th></tr></thead>
+                <div className="vc-table-wrap"><table className="vc-table"><thead><tr><th scope="col">{t("coach.learner")}</th><th scope="col">{t("coach.scoreOrLevel")}</th><th scope="col">{t("progress.confidence")}</th><th scope="col">{t("progress.weakTitle")}</th><th scope="col">{t("coach.planCompletion")}</th></tr></thead>
                   <tbody>{data.learners.map((learner) => <tr key={learner.learnerId}><th scope="row">{learner.displayName}</th><td>{learner.level ?? (learner.score === null ? "—" : `${Math.round(learner.score)}%`)}</td><td><ConfidenceBadge confidence={learner.confidence} /></td><td>{learner.weakTopics.map(topicName).join(", ") || "—"}</td><td>{pct(learner.planCompletion7d)}</td></tr>)}</tbody>
-                </table>
+                </table></div>
                 <p className="vc-hint">{t("coach.indicatorNote")}</p>
               </Card>
             </>
@@ -104,12 +104,12 @@ export function AdminOverviewPage() {
   const data = usage.data;
   const flagged = data?.budgets.filter((budget) => budget.flag === "at_risk" || budget.flag === "exceeded") ?? [];
   return (
-    <div className="generic-platform role-dashboard">
+    <div className="vc-page role-dashboard">
       <PageHeader kicker={t("admin.kicker")} title={t("admin.title")} />
       {flagged.map((budget) => <Notice key={budget.tenantId} tone="warn">{t(`admin.budgetFlag.${budget.flag}`, { tenant: budget.tenantName, projected: formatMoney(budget.projectedMicros, i18n.language), budget: formatMoney(budget.budgetMicros, i18n.language) })}</Notice>)}
       {!data ? <Skeleton lines={6} /> : (
         <>
-          <div className="role-metrics">
+          <div className="vc-role-metrics">
             <div><span>{t("admin.tenants")}</span><strong>{tenants.data?.length ?? "—"}</strong></div>
             <div><span>{t("admin.aiCalls")}</span><strong>{data.totals.calls.toLocaleString(i18n.language)}</strong></div>
             <div><span>{t("admin.cacheHitRate")}</span><strong>{pct(data.totals.cacheHitRate)}</strong></div>
@@ -146,12 +146,12 @@ export function AdminTenantsPage() {
   };
   if (tenants.error) return <PageError error={tenants.error} onRetry={tenants.refetch} />;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("admin.kicker")} title={t("nav.adminTenants")} />
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <Card>
         {!tenants.data ? <Skeleton lines={4} /> : (
-          <table className="vc-table">
+          <div className="vc-table-wrap"><table className="vc-table">
             <thead><tr><th scope="col">{t("admin.tenant")}</th><th scope="col">{t("admin.type")}</th><th scope="col">{t("admin.status")}</th><th scope="col">{t("admin.packs")}</th><th scope="col">{t("coach.learners")}</th><th scope="col">{t("admin.budget")}</th>{role === "platform_admin" && <th scope="col">{t("admin.actions")}</th>}</tr></thead>
             <tbody>{tenants.data.map((tenant) => (
               <tr key={tenant.id}>
@@ -160,7 +160,7 @@ export function AdminTenantsPage() {
                 {role === "platform_admin" && <td>{tenant.status === "active" ? <button type="button" className="vc-link-btn" onClick={() => setStatus(tenant, "suspended")}>{t("admin.suspend")}</button> : <button type="button" className="vc-link-btn" onClick={() => setStatus(tenant, "active")}>{t("admin.reactivate")}</button>}</td>}
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
         <p className="vc-hint">{t(role === "platform_admin" ? "admin.platformScope" : "admin.tenantScope")}</p>
       </Card>
@@ -192,12 +192,12 @@ export function AdminPacksPage() {
   };
   if (packs.error) return <PageError error={packs.error} onRetry={packs.refetch} />;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("admin.kicker")} title={t("nav.adminPacks")} />
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <Card>
         {!packs.data ? <Skeleton lines={4} /> : (
-          <table className="vc-table">
+          <div className="vc-table-wrap"><table className="vc-table">
             <thead><tr><th scope="col">{t("admin.pack")}</th><th scope="col">{t("admin.safety")}</th><th scope="col">{t("admin.versions")}</th><th scope="col">{t("admin.contentReview")}</th><th scope="col">{t("admin.enabledHere")}</th></tr></thead>
             <tbody>{packs.data.map((pack) => (
               <tr key={pack.packId}>
@@ -212,7 +212,7 @@ export function AdminPacksPage() {
                 <td><label className="vc-check"><input type="checkbox" checked={pack.enabledForTenant} disabled={pending === pack.packId} onChange={() => toggle(pack)} /><span className="vc-sr">{t("admin.enabledHere")}</span></label></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </Card>
       <Card title={t("admin.validateTitle")}>
@@ -237,13 +237,13 @@ export function AdminUsagePage() {
   const data = usage.data;
   const maxDay = Math.max(1, ...(data?.byDay.map((row) => row.costMicros) ?? [1]));
   const table = (rows, labelFn) => (
-    <table className="vc-table">
+    <div className="vc-table-wrap"><table className="vc-table">
       <thead><tr><th scope="col">{t("admin.group")}</th><th scope="col">{t("admin.aiCalls")}</th><th scope="col">{t("admin.tokens")}</th><th scope="col">{t("admin.cacheHitRate")}</th><th scope="col">{t("admin.limitHits")}</th><th scope="col">{t("admin.activeLearners")}</th><th scope="col">{t("admin.cost")}</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{labelFn(row)}</th><td>{row.calls}</td><td>{(row.inputTokens + row.outputTokens).toLocaleString(i18n.language)}</td><td>{pct(row.cacheHitRate)}</td><td>{row.limitHits}</td><td>{row.activeLearners}</td><td>{formatMoney(row.costMicros, i18n.language)}</td></tr>)}</tbody>
-    </table>
+    </table></div>
   );
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("admin.kicker")} title={t("nav.adminUsage")}>
         <DataTableExport endpoint="admin/usage/export" body={{ tenantId: tenantId || null }} label={t("admin.exportMonthly")} />
       </PageHeader>
@@ -253,14 +253,14 @@ export function AdminUsagePage() {
       </div>
       {!data ? <Skeleton lines={8} /> : (
         <div className="vc-stack">
-          <div className="role-metrics">
+          <div className="vc-role-metrics">
             <div><span>{t("admin.aiCalls")}</span><strong>{data.totals.calls.toLocaleString(i18n.language)}</strong></div>
             <div><span>{t("admin.cacheHitRate")}</span><strong>{pct(data.totals.cacheHitRate)}</strong></div>
             <div><span>{t("admin.limitHits")}</span><strong>{data.totals.limitHits}</strong></div>
             <div><span>{t("admin.costPerLearner")}</span><strong>{formatMoney(data.totals.costPerActiveLearnerMicros, i18n.language)}</strong></div>
           </div>
           <Card kicker={t("admin.byDayKicker")} title={t("admin.byDay")}>
-            <div className="role-bars vc-day-bars" role="img" aria-label={t("admin.byDayAria")}>{data.byDay.map((row) => <div key={row.key} title={`${row.key}: ${formatMoney(row.costMicros, i18n.language)}`}><i style={{ height: `${(row.costMicros / maxDay) * 100}%` }} /></div>)}</div>
+            <div className="vc-role-bars vc-day-bars" role="img" aria-label={t("admin.byDayAria")}>{data.byDay.map((row) => <div key={row.key} title={`${row.key}: ${formatMoney(row.costMicros, i18n.language)}`}><i style={{ height: `${(row.costMicros / maxDay) * 100}%` }} /></div>)}</div>
             <p className="vc-hint">{t("admin.speechSeconds", { seconds: data.totals.speechSeconds.toLocaleString(i18n.language) })}</p>
           </Card>
           <Card title={t("admin.byTenant")}>{table(data.byTenant, (row) => row.label)}</Card>
@@ -285,15 +285,15 @@ export function AdminAuditPage() {
   const audit = useApiQuery(`admin:audit:${cursor ?? "first"}`, "admin/audit", { query: { limit: 20, cursor } });
   if (audit.error && audit.error.code !== "INVALID_CURSOR") return <PageError error={audit.error} onRetry={audit.refetch} />;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("admin.kicker")} title={t("nav.adminAudit")} />
       {audit.error?.code === "INVALID_CURSOR" && <Notice tone="warn">{t("errors.INVALID_CURSOR")} <button type="button" className="vc-link-btn" onClick={() => { setCursor(null); setHistory([]); }}>{t("admin.restart")}</button></Notice>}
       <Card>
         {!audit.data ? <Skeleton lines={6} /> : audit.data.length === 0 ? <EmptyState title={t("admin.noAudit")} /> : (
-          <table className="vc-table">
+          <div className="vc-table-wrap"><table className="vc-table">
             <thead><tr><th scope="col">{t("admin.when")}</th><th scope="col">{t("admin.actor")}</th><th scope="col">{t("admin.action")}</th><th scope="col">{t("admin.target")}</th><th scope="col">{t("admin.outcome")}</th></tr></thead>
             <tbody>{audit.data.map((row) => <tr key={row.id}><td>{new Date(row.at).toLocaleString(i18n.language)}</td><td>{row.actorName} <span className="vc-hint">({row.actorRole ? t(`roles.${row.actorRole}`) : "—"})</span></td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
-          </table>
+          </table></div>
         )}
         <div className="vc-form-actions">
           <Button variant="ghost" disabled={!history.length} onClick={() => { const previous = [...history]; const last = previous.pop(); setHistory(previous); setCursor(last ?? null); }}>{t("common.back")}</Button>

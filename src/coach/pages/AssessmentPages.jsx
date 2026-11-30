@@ -37,9 +37,9 @@ export function AssessmentListPage() {
   };
 
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("assessment.kicker")} title={t("assessment.title")} />
-      <p className="generic-subtitle">{t("assessment.subtitle")}</p>
+      <p className="vc-subtitle">{t("assessment.subtitle")}</p>
       <ErrorBanner error={error ?? list.error} onDismiss={() => setError(null)} />
       {error?.details?.reason === "retake_too_soon" && <Notice>{t("assessment.retakeAt", { date: new Date(error.details.availableAt).toLocaleDateString(i18n.language) })}</Notice>}
       <Card kicker={manifest?.assessment.timed ? t("assessment.timed", { minutes: manifest.assessment.durationMinutes }) : t("assessment.untimed")} title={active ? t("assessment.resumeTitle") : params.get("start") ? t("assessment.firstTitle") : t("assessment.startTitle")}>
@@ -108,7 +108,7 @@ export function AssessmentPage() {
   useDocumentTitle(t("assessment.title"));
   const query = useApiQuery(`assessment:${id}`, `assessments/${id}`);
   if (query.error) return <PageError error={query.error} onRetry={query.refetch} />;
-  if (!query.data) return <div className="generic-platform"><Skeleton lines={6} /></div>;
+  if (!query.data) return <div className="vc-page"><Skeleton lines={6} /></div>;
   if (query.data.status !== "in_progress") return <AssessmentResult attempt={query.data} />;
   return <AssessmentRunner attempt={query.data} onClosed={query.refetch} />;
 }
@@ -214,7 +214,7 @@ function AssessmentRunner({ attempt, onClosed }) {
   const answeredCount = attempt.items.filter((entry) => answers[entry.itemId]).length;
   const unsyncedCount = Object.keys(unsynced).length;
   return (
-    <div className="generic-platform vc-assessment">
+    <div className="vc-page vc-assessment">
       <PageHeader kicker={t("assessment.kicker")} title={t("assessment.questionOf", { current: index + 1, total: attempt.items.length })}>
         {attempt.expiresAt && <AccessibleTimer expiresAt={attempt.expiresAt} offset={offset} onExpire={onClosed} />}
       </PageHeader>
@@ -257,7 +257,7 @@ function AssessmentResult({ attempt }) {
   const topicName = useTopicName();
   const report = attempt.report;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t(`assessment.status.${attempt.status}`)} title={t("assessment.resultTitle")}>
         <Link className="vc-btn vc-btn-primary" to="/app/plan">{t("assessment.toPlan")}</Link>
       </PageHeader>
@@ -275,8 +275,8 @@ function AssessmentResult({ attempt }) {
             <Card kicker={t("progress.weakKicker")} title={t("progress.weakTitle")}>{report.weak.length ? <ul className="vc-list">{report.weak.map((entry) => <li key={entry.node}>{topicName(entry.node)} — {t("assessment.evidence", { correct: entry.evidence.correct, total: entry.evidence.total })}</li>)}</ul> : <p className="vc-hint">{t("progress.noneYet")}</p>}</Card>
           </div>
           <Card title={t("assessment.byTopic")}>
-            <table className="vc-table"><thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("assessment.correct")}</th></tr></thead>
-              <tbody>{report.nodes.map((entry) => <tr key={entry.node}><th scope="row">{topicName(entry.node)}</th><td>{t("assessment.evidence", { correct: entry.correct, total: entry.total })}</td></tr>)}</tbody></table>
+            <div className="vc-table-wrap"><table className="vc-table"><thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("assessment.correct")}</th></tr></thead>
+              <tbody>{report.nodes.map((entry) => <tr key={entry.node}><th scope="row">{topicName(entry.node)}</th><td>{t("assessment.evidence", { correct: entry.correct, total: entry.total })}</td></tr>)}</tbody></table></div>
           </Card>
         </div>
       )}

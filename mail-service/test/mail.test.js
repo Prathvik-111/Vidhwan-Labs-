@@ -7,7 +7,7 @@ import { render, TEMPLATE_NAMES } from "../src/templates.js";
 
 const SECRET = "x".repeat(40);
 const ENV = { MAIL_SERVICE_SECRET: SECRET, SMTP_HOST: "smtp.test", MAIL_FROM: "Vidhwan <no-reply@vidhwan.test>", MAIL_LINK_ORIGINS: "https://app.vidhwan.test" };
-const CTX = { brandName: "Vidhwan Learning", linkOrigins: ["https://app.vidhwan.test"] };
+const CTX = { brandName: "Vidhwan Labs", linkOrigins: ["https://app.vidhwan.test"] };
 
 describe("config", () => {
   test("accepts a complete configuration and derives TLS mode from the port", () => {

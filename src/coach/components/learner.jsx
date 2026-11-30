@@ -74,13 +74,13 @@ export function PlanList({ plan, onChanged, compact = false }) {
   return (
     <div className={`vc-plan ${compact ? "vc-plan-compact" : ""}`}>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      <ul className="daily-list">
+      <ul className="vc-daily-list">
         {plan.items.map((item) => {
           const terminal = ["completed", "skipped", "failed", "superseded"].includes(item.status);
           const busy = pendingId === item.id;
           return (
-            <li key={item.id} className={`daily-item vc-plan-item ${item.status === "completed" ? "daily-item-done" : ""}`}>
-              <span className="daily-check" aria-hidden="true">{item.status === "completed" ? <Check size={14} /> : item.status === "in_progress" ? <CircleDashed size={12} color="#159c87" /> : <span />}</span>
+            <li key={item.id} className={`vc-daily-item vc-plan-item ${item.status === "completed" ? "daily-item-done" : ""}`}>
+              <span className="vc-daily-check" aria-hidden="true">{item.status === "completed" ? <Check size={14} /> : item.status === "in_progress" ? <CircleDashed size={12} color="#159c87" /> : <span />}</span>
               <div>
                 <h3>{t(`activity.type.${item.activityType}`)} · {topicName(item.nodeCode)}</h3>
                 <p>{t("common.minutes", { count: item.minutes })}</p>
@@ -110,9 +110,9 @@ export function PlanList({ plan, onChanged, compact = false }) {
 
 export function MasteryRing({ value, label, sub }) {
   return (
-    <div className="mastery-wrap">
-      <div className="mastery-ring" style={{ "--progress": `${Math.round(value ?? 0)}%` }}><div><strong>{sub ?? `${Math.round(value ?? 0)}%`}</strong></div></div>
-      {label && <span className="mastery-label">{label}</span>}
+    <div className="vc-mastery-wrap">
+      <div className="vc-mastery-ring" style={{ "--progress": `${Math.round(value ?? 0)}%` }}><div><strong>{sub ?? `${Math.round(value ?? 0)}%`}</strong></div></div>
+      {label && <span className="vc-mastery-label">{label}</span>}
     </div>
   );
 }
@@ -127,17 +127,17 @@ export function ReadinessSummary({ progress }) {
   const isLevel = readiness.method === "level_progress";
   return (
     <>
-      <div className="platform-card-heading">
+      <div className="vc-card-head">
         <div><span>{label("score_name", t("progress.score"))}</span><h2>{isLevel ? t("progress.levelTitle", { level: readiness.level }) : t("progress.overview")}</h2></div>
         <ConfidenceBadge confidence={readiness.confidence} />
       </div>
-      <div className="readiness-content">
+      <div className="vc-readiness-content">
         <MasteryRing value={isLevel ? readiness.progressInLevel : readiness.score} sub={isLevel ? readiness.level : undefined} label={isLevel ? t("progress.inLevel", { value: readiness.progressInLevel }) : label("score_name", t("progress.score"))} />
         <div>
           <strong>{t(isLevel ? "progress.levelLead" : "progress.indicatorLead")}</strong>
           <p>{t("progress.indicatorNote")}</p>
           {readiness.confidence === "low" && <p className="vc-low-confidence"><Info size={12} aria-hidden="true" /> {t("progress.lowConfidence")}</p>}
-          <div className="readiness-tags">
+          <div className="vc-readiness-tags">
             {(progress.weak ?? []).slice(0, 3).map((entry) => <span key={entry.node}>{topicName(entry.node)} {Math.round(entry.value)}%</span>)}
           </div>
           <button type="button" className="vc-link-btn" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{t("progress.howCalculated")}</button>
@@ -163,18 +163,18 @@ export function ActivityCalendar({ calendar }) {
   const level = (count) => (count === 0 ? 0 : count < 3 ? 1 : count < 6 ? 2 : count < 9 ? 3 : 4);
   const total = calendar.reduce((sum, day) => sum + day.count, 0);
   return (
-    <div className="activity-graph-panel">
-      <div className="activity-heading"><div><span>{t("dashboard.activityKicker")}</span><strong>{t("dashboard.activityTitle")}</strong></div><p><strong>{total}</strong> {t("dashboard.activityCount")}</p></div>
-      <div className="activity-scroll"><div className="activity-grid-wrap"><div className="activity-grid-layout">
-        <div className="activity-grid" role="img" aria-label={t("dashboard.activityAria", { total })}>
+    <div className="vc-activity-graph-panel">
+      <div className="vc-activity-heading"><div><span>{t("dashboard.activityKicker")}</span><strong>{t("dashboard.activityTitle")}</strong></div><p><strong>{total}</strong> {t("dashboard.activityCount")}</p></div>
+      <div className="vc-activity-scroll"><div className="vc-activity-grid-wrap"><div className="vc-activity-grid-layout">
+        <div className="vc-activity-grid" role="img" aria-label={t("dashboard.activityAria", { total })}>
           {weeks.map((week, weekIndex) => (
-            <div className="activity-week" key={weekIndex}>
-              {week.map((day) => <span key={day.date} className={`activity-cell activity-level-${level(day.count)}`} title={`${new Date(day.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })}: ${day.count}`} />)}
+            <div className="vc-activity-week" key={weekIndex}>
+              {week.map((day) => <span key={day.date} className={`vc-activity-cell activity-level-${level(day.count)}`} title={`${new Date(day.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })}: ${day.count}`} />)}
             </div>
           ))}
         </div>
       </div></div></div>
-      <div className="activity-legend"><span>{t("dashboard.less")}</span>{[0, 1, 2, 3, 4].map((value) => <i key={value} className={`activity-level-${value}`} />)}<span>{t("dashboard.more")}</span></div>
+      <div className="vc-activity-legend"><span>{t("dashboard.less")}</span>{[0, 1, 2, 3, 4].map((value) => <i key={value} className={`activity-level-${value}`} />)}<span>{t("dashboard.more")}</span></div>
     </div>
   );
 }

@@ -65,7 +65,7 @@ function PinLock({ onUnlock }) {
   };
   return (
     <main className="vc-lock" aria-labelledby="lock-title">
-      <form onSubmit={submit} className="vc-card platform-card">
+      <form onSubmit={submit} className="vc-card">
         <Lock size={26} aria-hidden="true" />
         <h1 id="lock-title">{t("pin.lockedTitle")}</h1>
         <p>{t("pin.lockedBody")}</p>
@@ -117,30 +117,31 @@ export function AppShell() {
   const lock = () => { try { sessionStorage.removeItem(UNLOCK_KEY); } catch { /* ignore */ } setUnlocked(false); };
   const mobileItems = items.filter((item) => item.mobile).slice(0, 4);
   const current = items.find((item) => (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)));
+  const crumbKey = current?.key ?? (location.pathname.startsWith("/app/activity") ? "practice" : location.pathname.startsWith("/app/onboarding") ? "overview" : null);
   const initial = (user?.displayName ?? user?.email ?? "?").trim().charAt(0).toUpperCase();
   const accent = manifest?.theme?.accent;
 
   return (
-    <div className="platform-shell vc-shell" style={accent ? { "--vc-accent": accent } : undefined}>
+    <div className="vc-shell" style={accent ? { "--vc-accent": accent } : undefined}>
       <a href="#main" className="vc-skip">{t("common.skipToContent")}</a>
-      <aside className="platform-sidebar vc-sidebar">
-        <a className="platform-wordmark" href="/app" onClick={(event) => { event.preventDefault(); navigate("/app"); }}><span>vidhwan.</span><small>{t("nav.workspace")}</small></a>
+      <aside className="vc-sidebar">
+        <a className="vc-wordmark" href="/app" onClick={(event) => { event.preventDefault(); navigate("/app"); }}><span>vidhwan.</span><small>{t("nav.workspace")}</small></a>
         <nav aria-label={t("nav.mainNav")}>
-          {items.map(({ to, end, key, icon: Icon, mobile }) => (
-            <NavLink key={key} to={to} end={end} title={t(`nav.${key}`)} className={({ isActive }) => `${isActive ? "platform-nav-active" : ""} ${mobile ? "vc-nav-mobile" : "vc-nav-desktop"}`}>
-              <Icon size={17} aria-hidden="true" /><span>{t(`nav.${key}`)}</span>
+          {items.map((item) => { const { to, end, key, icon: Icon } = item; return (
+            <NavLink key={key} to={to} end={end} title={t(`nav.${key}`)} className={({ isActive }) => `${isActive ? "vc-nav-active" : ""} ${mobileItems.includes(item) ? "vc-nav-mobile" : "vc-nav-desktop"}`}>
+              <Icon size={18} aria-hidden="true" /><span>{t(`nav.${key}`)}</span>
             </NavLink>
-          ))}
+          ); })}
           <button type="button" className="vc-nav-more" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}><Menu size={17} aria-hidden="true" /><span>{t("nav.more")}</span></button>
         </nav>
-        <a className="platform-back" href={CORPORATE_URL}><ArrowLeft size={14} aria-hidden="true" /> {t("nav.corporate")}</a>
+        <a className="vc-back" href={CORPORATE_URL}><ArrowLeft size={14} aria-hidden="true" /> {t("nav.corporate")}</a>
       </aside>
 
-      <div className="platform-main">
-        {!online && <div className="offline-banner" role="status">{t("common.offline")}</div>}
+      <div className="vc-main-col">
+        {!online && <div className="vc-offline-banner" role="status">{t("common.offline")}</div>}
         {usingMockApi && <div className="vc-mock-banner" role="note">{t("common.mockNotice")}</div>}
-        <header className="platform-header vc-header">
-          <span className="vc-breadcrumb">{membership ? membership.tenantName : t("nav.workspace")} / <strong>{current ? t(`nav.${current.key}`) : ""}</strong></span>
+        <header className="vc-header">
+          <span className="vc-breadcrumb">{membership ? membership.tenantName : t("nav.workspace")} / <strong>{crumbKey ? t(`nav.${crumbKey}`) : ""}</strong></span>
           <div className="vc-header-controls">
             {memberships.length > 1 && (
               <label className="vc-switch"><span className="vc-sr">{t("nav.switchTenant")}</span>
@@ -157,7 +158,7 @@ export function AppShell() {
               </label>
             )}
             {user?.hasPin && <button type="button" className="vc-icon-btn" onClick={lock} aria-label={t("pin.lockNow")} title={t("pin.lockNow")}><Lock size={16} /></button>}
-            <span className="platform-user vc-user" data-initial={initial}><small>{user?.displayName ?? user?.email}</small></span>
+            <span className="vc-user" data-initial={initial}><small>{user?.displayName ?? user?.email}</small></span>
             <button type="button" className="vc-icon-btn" onClick={session.logout} aria-label={t("common.signOut")} title={t("common.signOut")}><LogOut size={16} /></button>
           </div>
         </header>
@@ -180,7 +181,7 @@ export function AppShell() {
         footer={<><Button variant="ghost" onClick={() => setPendingSwitch(null)}>{t("common.cancel")}</Button><Button onClick={confirmSwitch}>{t("nav.unsavedConfirm")}</Button></>}>
         <p>{t("nav.unsavedBody")}</p>
       </Dialog>
-      <style>{`.vc-shell .platform-sidebar nav{--vc-mobile-count:${mobileItems.length + 1}}`}</style>
+      <style>{`.vc-shell .vc-sidebar nav{--vc-mobile-count:${mobileItems.length + 1}}`}</style>
     </div>
   );
 }

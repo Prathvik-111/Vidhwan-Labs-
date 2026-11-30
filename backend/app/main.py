@@ -42,7 +42,7 @@ def create_app() -> FastAPI:
         await mailer.drain()          # let queued auth emails finish before shutting down
         await db.close_pool()
 
-    app = FastAPI(title="Vidhwan Coaching API", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="Vidhwan Labs Coaching API", version="1.0.0", lifespan=lifespan,
                   docs_url=None if prod else "/docs", redoc_url=None, openapi_url=None if prod else "/openapi.json")
     app.add_middleware(RequestContextMiddleware)
     if s.cors_list:  # added last => outermost, so preflight and error responses carry CORS headers

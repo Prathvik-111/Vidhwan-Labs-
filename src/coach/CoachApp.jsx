@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useTranslation } from "react-i18next";
 import "./i18n.js";
-import "./coach.css";
 import "./theme.css";
 import { SessionProvider, useSession } from "./state/session.jsx";
 import { AppShell } from "./components/AppShell.jsx";
@@ -32,9 +31,9 @@ export function CoachLegalPage({ terms = false }) {
   const sections = terms ? ["use", "ai", "accounts", "changes"] : ["collect", "use", "ai", "minors", "retention", "rights"];
   return (
     <main className="vc-legal">
-      <a className="auth-brand" href="/login"><span>vidhwan.</span><small>LEARNING</small></a>
-      <article className="legal-copy">
-        <p className="legal-updated">{t("legal.draftNotice")}</p>
+      <a className="vc-auth-brand" href="/login"><span>vidhwan.</span><small>{t("auth.brandTag")}</small></a>
+      <article className="vc-legal-copy">
+        <p className="vc-legal-updated">{t("legal.draftNotice")}</p>
         <h1>{t(terms ? "legal.termsTitle" : "legal.privacyTitle")}</h1>
         {sections.map((key) => (
           <section key={key}><h2>{t(`legal.${terms ? "terms" : "privacy"}.${key}.title`)}</h2><p>{t(`legal.${terms ? "terms" : "privacy"}.${key}.body`)}</p></section>

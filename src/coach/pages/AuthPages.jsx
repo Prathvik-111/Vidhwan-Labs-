@@ -16,13 +16,13 @@ const DEMO_ACCOUNTS = [
 function AuthLayout({ children }) {
   const { t } = useTranslation();
   return (
-    <main className="auth-page">
+    <main className="vc-auth-page">
       <div className="auth-pane">
-        <a className="auth-brand" href={import.meta.env.VITE_CORPORATE_URL || "/"}><span>vidhwan.</span><small>{t("auth.brandTag")}</small></a>
-        <div className="auth-card">{children}</div>
+        <a className="vc-auth-brand" href={import.meta.env.VITE_CORPORATE_URL || "/"}><span>vidhwan.</span><small>{t("auth.brandTag")}</small></a>
+        <div className="vc-auth-card">{children}</div>
         <p className="auth-legal"><Link to="/legal/terms">{t("auth.terms")}</Link> · <Link to="/legal/privacy">{t("auth.privacy")}</Link></p>
       </div>
-      <aside className="auth-art" aria-hidden="true">
+      <aside className="vc-auth-art" aria-hidden="true">
         <span className="auth-art-badge"><Sparkles size={14} /> {t("auth.artBadge")}</span>
         <h2>{t("auth.artTitleA")} <em>{t("auth.artTitleB")}</em></h2>
         <div className="auth-chat">
@@ -127,7 +127,7 @@ function DemoInbox({ email }) {
 function CheckEmailPanel({ email, title, body }) {
   const { t } = useTranslation();
   return (
-    <div className="auth-success" role="status">
+    <div className="vc-auth-success" role="status">
       <div><MailCheck size={24} aria-hidden="true" /></div>
       <h1>{title}</h1>
       <span>{body}</span>
@@ -164,9 +164,9 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t("auth.loginTitle")}</h1>
-        <p className="auth-copy">{t("auth.loginCopy")}</p>
+        <p className="vc-auth-copy">{t("auth.loginCopy")}</p>
         {params.get("reason") === "session_expired" && <Notice tone="warn">{t("auth.sessionExpired")}</Notice>}
         {params.get("reason") === "deleted" && <Notice tone="success">{t("settings.deletionSignedOut")}</Notice>}
         <ErrorSummary errors={form.errors} labels={{ email: t("auth.email"), password: t("auth.password") }} />
@@ -183,9 +183,9 @@ export function LoginPage() {
         <Field label={t("auth.password")} error={fieldMessage(form.errors.password)}>
           {(aria) => <PasswordInput aria={aria} value={form.values.password} onChange={form.set("password")} autoComplete="current-password" />}
         </Field>
-        <div className="auth-options"><Link to={`/login/code${email ? `?email=${encodeURIComponent(email)}` : ""}`}>{t("auth.useCodeLink")}</Link><Link to="/forgot-password">{t("auth.forgotLink")}</Link></div>
-        <button className="auth-submit" type="submit" disabled={mutation.pending} aria-busy={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch">{t("auth.newHere")} <Link to="/signup">{t("auth.createAccount")}</Link></p>
+        <div className="vc-auth-options"><Link to={`/login/code${email ? `?email=${encodeURIComponent(email)}` : ""}`}>{t("auth.useCodeLink")}</Link><Link to="/forgot-password">{t("auth.forgotLink")}</Link></div>
+        <button className="vc-auth-submit" type="submit" disabled={mutation.pending} aria-busy={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch">{t("auth.newHere")} <Link to="/signup">{t("auth.createAccount")}</Link></p>
         {usingMockApi && (
           <details className="vc-demo-accounts">
             <summary>{t("auth.demoAccounts")}</summary>
@@ -232,20 +232,20 @@ export function SignupPage({ invite = false }) {
   const strength = form.values.password ? passwordStrength(form.values.password) : null;
 
   if (invite && inviteError) {
-    return <AuthLayout><div className="auth-success"><h1>{t("auth.inviteInvalidTitle")}</h1><span>{t("auth.inviteInvalidBody")}</span><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
+    return <AuthLayout><div className="vc-auth-success"><h1>{t("auth.inviteInvalidTitle")}</h1><span>{t("auth.inviteInvalidBody")}</span><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
   }
   if (pendingEmail) {
     return <AuthLayout><CheckEmailPanel email={pendingEmail} title={t("auth.verifySentTitle")} body={t("auth.verifySentBody")} /></AuthLayout>;
   }
   if (generic) {
-    return <AuthLayout><div className="auth-success"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.signupGenericTitle")}</h1><span>{t("auth.signupGenericBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
+    return <AuthLayout><div className="vc-auth-success"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.signupGenericTitle")}</h1><span>{t("auth.signupGenericBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
   }
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t(invite ? "auth.inviteTitle" : "auth.signupTitle")}</h1>
-        <p className="auth-copy">{invite && inviteInfo ? t("auth.inviteCopy", { tenant: inviteInfo.tenantName }) : t("auth.signupCopy")}</p>
+        <p className="vc-auth-copy">{invite && inviteInfo ? t("auth.inviteCopy", { tenant: inviteInfo.tenantName }) : t("auth.signupCopy")}</p>
         <ErrorSummary errors={form.errors} labels={{ email: t("auth.email"), password: t("auth.password"), accept: t("auth.acceptTermsShort") }} />
         <ErrorBanner error={mutation.error && !Object.keys(mutation.error.fieldErrors ?? {}).length ? mutation.error : null} />
         <Field label={t("auth.email")} error={fieldMessage(form.errors.email)}>
@@ -258,8 +258,8 @@ export function SignupPage({ invite = false }) {
           <input type="checkbox" checked={form.values.accept} onChange={(event) => form.set("accept")(event.target.checked)} aria-invalid={form.errors.accept ? true : undefined} />
           <span>{t("auth.acceptTerms")} <Link to="/legal/terms">{t("auth.terms")}</Link> · <Link to="/legal/privacy">{t("auth.privacy")}</Link></span>
         </label>
-        <button className="auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t(invite ? "auth.inviteCta" : "auth.signupCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+        <button className="vc-auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t(invite ? "auth.inviteCta" : "auth.signupCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
       </form>
     </AuthLayout>
   );
@@ -277,19 +277,19 @@ export function ForgotPasswordPage() {
     if (!form.validate()) return;
     try { await mutation.run(); setSent(true); } catch (error) { if (error.fieldErrors) form.setErrors(error.fieldErrors); }
   };
-  if (sent) return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.forgotSentTitle")}</h1><span>{t("auth.forgotSentBody")}</span><p className="vc-hint">{t("auth.checkSpam")}</p><DemoInbox email={normalizeEmail(form.values.email)} /><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
+  if (sent) return <AuthLayout><div className="vc-auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.forgotSentTitle")}</h1><span>{t("auth.forgotSentBody")}</span><p className="vc-hint">{t("auth.checkSpam")}</p><DemoInbox email={normalizeEmail(form.values.email)} /><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t("auth.forgotTitle")}</h1>
-        <p className="auth-copy">{t("auth.forgotCopy")}</p>
+        <p className="vc-auth-copy">{t("auth.forgotCopy")}</p>
         <ErrorBanner error={mutation.error && !Object.keys(mutation.error.fieldErrors ?? {}).length ? mutation.error : null} />
         <Field label={t("auth.email")} error={fieldMessage(form.errors.email)}>
           {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={form.values.email} onChange={(event) => form.set("email")(event.target.value)} />}
         </Field>
-        <button className="auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.forgotCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+        <button className="vc-auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.forgotCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
       </form>
     </AuthLayout>
   );
@@ -308,13 +308,13 @@ export function ResetPasswordPage() {
     if (!form.validate()) return;
     try { await mutation.run(); setDone(true); } catch (error) { if (error.fieldErrors) form.setErrors(error.fieldErrors); }
   };
-  if (done) return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.resetDoneTitle")}</h1><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
+  if (done) return <AuthLayout><div className="vc-auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.resetDoneTitle")}</h1><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t("auth.resetTitle")}</h1>
-        <p className="auth-copy">{t("auth.resetCopy")}</p>
+        <p className="vc-auth-copy">{t("auth.resetCopy")}</p>
         <ErrorSummary errors={form.errors} labels={{ password: t("auth.newPassword"), confirm: t("auth.confirmPassword"), token: t("auth.resetLink") }} />
         <Field label={t("auth.newPassword")} error={fieldMessage(form.errors.password)}>
           {(aria) => <PasswordInput aria={aria} value={form.values.password} onChange={form.set("password")} autoComplete="new-password" />}
@@ -322,8 +322,8 @@ export function ResetPasswordPage() {
         <Field label={t("auth.confirmPassword")} error={fieldMessage(form.errors.confirm)}>
           {(aria) => <PasswordInput aria={aria} value={form.values.confirm} onChange={form.set("confirm")} autoComplete="new-password" />}
         </Field>
-        <button className="auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.resetCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+        <button className="vc-auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.resetCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
       </form>
     </AuthLayout>
   );
@@ -346,9 +346,9 @@ export function VerifyEmailPage() {
   }, [token]);
   const resend = useMutation(async () => api.post("auth/verify-email/resend", { email: normalizeEmail(email) }, { tenant: false }));
 
-  if (state === "working") return <AuthLayout><div className="auth-success" role="status"><h1>{t("auth.verifyWorking")}</h1></div></AuthLayout>;
+  if (state === "working") return <AuthLayout><div className="vc-auth-success" role="status"><h1>{t("auth.verifyWorking")}</h1></div></AuthLayout>;
   if (state === "verified") {
-    return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.verifyDoneTitle")}</h1><span>{t("auth.verifyDoneBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
+    return <AuthLayout><div className="vc-auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.verifyDoneTitle")}</h1><span>{t("auth.verifyDoneBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
   }
   if (sent) return <AuthLayout><CheckEmailPanel email={normalizeEmail(email)} title={t("auth.verifySentTitle")} body={t("auth.verifySentBody")} /></AuthLayout>;
   const submit = async (event) => {
@@ -359,15 +359,15 @@ export function VerifyEmailPage() {
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t("auth.verifyFailedTitle")}</h1>
-        <p className="auth-copy">{t("auth.verifyFailedBody")}</p>
+        <p className="vc-auth-copy">{t("auth.verifyFailedBody")}</p>
         <ErrorBanner error={resend.error} />
         <Field label={t("auth.email")}>
           {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />}
         </Field>
-        <button className="auth-submit" type="submit" disabled={resend.pending}>{resend.pending ? t("common.working") : t("auth.resendVerification")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+        <button className="vc-auth-submit" type="submit" disabled={resend.pending}>{resend.pending ? t("common.working") : t("auth.resendVerification")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
       </form>
     </AuthLayout>
   );
@@ -404,9 +404,9 @@ export function CodeLoginPage() {
     return (
       <AuthLayout>
         <form onSubmit={submitCode} noValidate>
-          <p className="auth-kicker">{t("auth.kicker")}</p>
+          <p className="vc-auth-kicker">{t("auth.kicker")}</p>
           <h1>{t("auth.codeEnterTitle")}</h1>
-          <p className="auth-copy">{t("auth.codeEnterCopy", { email })}</p>
+          <p className="vc-auth-copy">{t("auth.codeEnterCopy", { email })}</p>
           <ErrorBanner error={verify.error && !Object.keys(verify.error.fieldErrors ?? {}).length ? verify.error : null} />
           <Field label={t("auth.codeLabel")} error={fieldMessage(form.errors.code)}>
             {(aria) => (
@@ -414,12 +414,12 @@ export function CodeLoginPage() {
                 value={form.values.code} onChange={(event) => form.set("code")(event.target.value.replace(/\D/g, "").slice(0, 6))} />
             )}
           </Field>
-          <button className="auth-submit" type="submit" disabled={verify.pending}>{verify.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+          <button className="vc-auth-submit" type="submit" disabled={verify.pending}>{verify.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
           <div className="auth-resend">
             <ResendButton label={t("auth.codeResend")} onSend={() => api.post("auth/otp/request", { email }, { tenant: false })} />
           </div>
           <DemoInbox email={email} />
-          <p className="auth-switch"><button type="button" className="vc-link-btn" onClick={() => { form.set("code")(""); setStep("email"); }}>{t("auth.codeChangeEmail")}</button> · <Link to="/login">{t("auth.usePasswordLink")}</Link></p>
+          <p className="vc-auth-switch"><button type="button" className="vc-link-btn" onClick={() => { form.set("code")(""); setStep("email"); }}>{t("auth.codeChangeEmail")}</button> · <Link to="/login">{t("auth.usePasswordLink")}</Link></p>
         </form>
       </AuthLayout>
     );
@@ -427,15 +427,15 @@ export function CodeLoginPage() {
   return (
     <AuthLayout>
       <form onSubmit={sendCode} noValidate>
-        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <p className="vc-auth-kicker">{t("auth.kicker")}</p>
         <h1>{t("auth.codeTitle")}</h1>
-        <p className="auth-copy">{t("auth.codeCopy")}</p>
+        <p className="vc-auth-copy">{t("auth.codeCopy")}</p>
         <ErrorBanner error={request.error && !Object.keys(request.error.fieldErrors ?? {}).length ? request.error : null} />
         <Field label={t("auth.email")} error={fieldMessage(form.errors.email)}>
           {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={form.values.email} onChange={(event) => form.set("email")(event.target.value)} />}
         </Field>
-        <button className="auth-submit" type="submit" disabled={request.pending}>{request.pending ? t("common.working") : t("auth.codeSendCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="auth-switch"><Link to="/login">{t("auth.usePasswordLink")}</Link></p>
+        <button className="vc-auth-submit" type="submit" disabled={request.pending}>{request.pending ? t("common.working") : t("auth.codeSendCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="vc-auth-switch"><Link to="/login">{t("auth.usePasswordLink")}</Link></p>
       </form>
     </AuthLayout>
   );

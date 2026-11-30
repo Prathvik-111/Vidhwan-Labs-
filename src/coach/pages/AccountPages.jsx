@@ -33,7 +33,7 @@ export function ResumePage() {
     return () => clearTimeout(timer);
   }, [files.data, files.refetch]);
 
-  if (!settings) return <div className="generic-platform"><Skeleton lines={4} /></div>;
+  if (!settings) return <div className="vc-page"><Skeleton lines={4} /></div>;
   const maxMb = (settings.max_bytes / 1048576).toFixed(0);
 
   const onSelect = async (event) => {
@@ -73,9 +73,9 @@ export function ResumePage() {
   };
 
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("resume.kicker")} title={t("resume.title")} />
-      <p className="generic-subtitle">{t("resume.subtitle")}</p>
+      <p className="vc-subtitle">{t("resume.subtitle")}</p>
       <Notice>{t("resume.honesty")}</Notice>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <Card title={t("resume.uploadTitle")}>
@@ -152,7 +152,7 @@ export function ProfilePage() {
     try { const { data } = await api.patch("me", { displayName: name }, { tenant: false }); setUser(data.user); setSaved(true); } catch (caught) { setError(caught); setFieldError(caught.fieldErrors?.displayName ?? null); } finally { setPending(false); }
   };
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("profile.kicker")} title={t("profile.title")} />
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       {saved && <Notice tone="success">{t("common.saved")}</Notice>}
@@ -227,7 +227,7 @@ export function SettingsPage() {
   });
 
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("settings.kicker")} title={t("settings.title")} />
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       {notice && <Notice tone="success">{notice}</Notice>}

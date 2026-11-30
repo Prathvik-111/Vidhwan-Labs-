@@ -24,7 +24,7 @@
     "mockNotice": "Demo mode: data is simulated in this browser. No real account or AI service is connected."
   },
   "nav": {
-    "workspace": "LEARNING",
+    "workspace": "LABS",
     "mainNav": "Workspace navigation",
     "overview": "Overview",
     "plan": "My plan",
@@ -41,7 +41,7 @@
     "profile": "Profile",
     "settings": "Settings",
     "more": "More",
-    "corporate": "Vidhwan website",
+    "corporate": "Vidhwan Labs website",
     "switchTenant": "Switch organisation",
     "switchPack": "Switch learning pack",
     "unsavedTitle": "Leave unsaved work?",
@@ -139,7 +139,7 @@
     }
   },
   "auth": {
-    "kicker": "VIDHWAN LEARNING",
+    "kicker": "VIDHWAN LABS",
     "loginTitle": "Welcome back",
     "loginCopy": "Sign in to continue your learning.",
     "loginCta": "Sign in",
@@ -207,11 +207,11 @@
     "demoInboxEmpty": "No email yet.",
     "demoInboxCode": "Sign-in code:",
     "demoInboxLink": { "verify_email": "Open the confirmation link", "password_reset": "Open the password reset link" },
-    "brandTag": "LEARNING",
+    "brandTag": "LABS",
     "artBadge": "AI coach for every learner",
     "artTitleA": "Learn smarter with a coach that",
     "artTitleB": "knows where you are.",
-    "artCoach": "Vidhwan AI coach",
+    "artCoach": "Vidhwan Labs AI coach",
     "artCoachStatus": "Online · replies in seconds",
     "artMsg1": "You scored 62% on percentages yesterday. Want a 10-minute refresher before today's quiz?",
     "artMsg2": "Yes, and explain it simply please.",
@@ -292,7 +292,11 @@
     "activityCount": "answers in the last 18 weeks",
     "activityAria": "Practice calendar for the last 18 weeks, {{total}} answers in total",
     "less": "Less",
-    "more": "More"
+    "more": "More",
+    "statReadiness": "Readiness",
+    "statActiveDays": "Active this week",
+    "statActiveDaysValue": "{{days}}/7 days",
+    "statToday": "Planned today"
   },
   "plan": {
     "kicker": "DAILY PLAN",
@@ -726,8 +730,8 @@
   },
   "legal": {
     "draftNotice": "Draft for review — not yet approved by legal counsel.",
-    "privacyTitle": "Privacy notice — Vidhwan Learning",
-    "termsTitle": "Terms of use — Vidhwan Learning",
+    "privacyTitle": "Privacy notice — Vidhwan Labs",
+    "termsTitle": "Terms of use — Vidhwan Labs",
     "privacy": {
       "collect": { "title": "What we collect", "body": "Your email, display name, age group, language, time zone, learning goal, daily time, your answers, practice results and any files you choose to upload. We do not ask for your date of birth." },
       "use": { "title": "How we use it", "body": "To assess where you stand, build your daily plan, give feedback and show progress to you and, where you belong to an institution, to the coaches assigned to your cohort." },

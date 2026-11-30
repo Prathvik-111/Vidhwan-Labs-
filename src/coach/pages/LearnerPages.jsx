@@ -10,7 +10,7 @@ import { Button, Card, ConfidenceBadge, EmptyState, ErrorBanner, Notice, PageHea
 import { UsageMeter } from "../components/UsageMeter.jsx";
 import { PageError } from "../components/Guards.jsx";
 
-const BAR_COLORS = ["#159c87", "#2876b9", "#8b78df", "#d18b53"];
+const BAR_COLORS = ["#0e8a79", "#2463a8", "#6d5bd0", "#c2621f", "#0f766e"];
 
 function usePlan(packId) {
   return useApiQuery(`plan:today:${packId}`, "plans/today", { query: { packId } });
@@ -28,65 +28,84 @@ export function HomePage() {
   const consistency = progress.data?.consistency;
 
   if (progress.error && [403, 404].includes(progress.error.status)) return <PageError error={progress.error} />;
+  const readiness = progress.data?.readiness;
+  const isLevel = readiness?.method === "level_progress";
   return (
-    <div className="platform-dashboard">
-      <div className="platform-welcome">
-        <div><p>{new Date().toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" })} · {manifest ? pickText(manifest.displayName, i18n.language) : ""}</p><h1 tabIndex={-1} data-page-title>{t("dashboard.greeting", { name: user.displayName })} <span>{t("dashboard.subtitle")}</span></h1></div>
-        <Link className="vc-btn vc-btn-primary" to="/app/plan"><Play size={15} fill="currentColor" aria-hidden="true" /> {t("dashboard.continue")}</Link>
-      </div>
+    <div className="vc-dashboard">
+      <section className="vc-hero">
+        <div className="vc-hero-copy">
+          <p className="vc-eyebrow">{new Date().toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" })}{manifest ? ` · ${pickText(manifest.displayName, i18n.language)}` : ""}</p>
+          <h1 tabIndex={-1} data-page-title>{t("dashboard.greeting", { name: user.displayName })}</h1>
+          <p className="vc-hero-sub">{t("dashboard.subtitle")}</p>
+          <Link className="vc-btn vc-btn-hero" to="/app/plan"><Play size={15} fill="currentColor" aria-hidden="true" /> {t("dashboard.continue")}</Link>
+        </div>
+        <dl className="vc-hero-stats">
+          <div><dt>{label("score_name", t("dashboard.statReadiness"))}</dt><dd>{readiness ? (isLevel ? readiness.level : `${Math.round(readiness.score)}%`) : "–"}</dd></div>
+          <div><dt>{t("dashboard.statActiveDays")}</dt><dd>{consistency ? t("dashboard.statActiveDaysValue", { days: consistency.activeDaysLast7 }) : "–"}</dd></div>
+          <div><dt>{t("dashboard.statToday")}</dt><dd>{plan.data ? t("common.minutes", { count: plan.data.totalMinutes }) : "–"}</dd></div>
+        </dl>
+      </section>
       <ErrorBanner error={progress.error ?? plan.error} onRetry={() => { progress.refetch(); plan.refetch(); }} />
-      <div className="platform-overview-grid">
-        <section className="platform-card readiness-card">{progress.data ? <ReadinessSummary progress={progress.data} /> : <Skeleton lines={4} />}</section>
-        <section className="platform-card activity-card">{progress.data ? <ActivityCalendar calendar={progress.data.calendar} /> : <Skeleton lines={4} />}</section>
-      </div>
-      <div className="platform-content-grid">
-        <section className="platform-card daily-card">
-          <div className="platform-card-heading"><div><span>{t("dashboard.todayKicker")}</span><h2>{t("dashboard.todayTitle")}</h2></div><Link to="/app/plan">{t("common.viewAll")}</Link></div>
+      <div className="vc-grid vc-grid-main">
+        <Card kicker={t("dashboard.todayKicker")} title={t("dashboard.todayTitle")} className="vc-daily-card" actions={<Link className="vc-card-link" to="/app/plan">{t("common.viewAll")}</Link>}>
           {plan.data ? <><p className="vc-hint">{t("plan.totalOf", { total: plan.data.totalMinutes, daily: plan.data.dailyMinutes })}</p><PlanList plan={plan.data} onChanged={plan.refetch} compact /></> : plan.error?.code === "PLAN_CONFIGURATION_INVALID" ? <Notice tone="warn">{t("plan.configInvalid")}</Notice> : <Skeleton lines={3} />}
-        </section>
-        <section className="platform-card coach-card">
-          <div className="coach-character"><BrainCircuit size={28} aria-hidden="true" /><span /><i /></div>
-          <p>{t("dashboard.tipKicker")}</p>
+        </Card>
+        <section className="vc-card vc-coach-card">
+          <div className="vc-coach-character"><BrainCircuit size={26} aria-hidden="true" /></div>
+          <p className="vc-eyebrow">{t("dashboard.tipKicker")}</p>
           <h2>{t("dashboard.tipTitle")}</h2>
           <blockquote>{weakest ? t("dashboard.tipWeak", { topic: topicName(weakest.node) }) : t("dashboard.tipStart")}</blockquote>
-          <Link to="/app/practice" className="vc-coach-link">{label("conversation_name", t("activity.type.conversation"))} <MessageSquareText size={14} aria-hidden="true" /></Link>
+          <Link to="/app/practice" className="vc-coach-link">{label("conversation_name", t("activity.type.conversation"))} <MessageSquareText size={15} aria-hidden="true" /></Link>
         </section>
       </div>
-      <div className="platform-bottom-grid">
-        <section className="platform-card skill-card">
-          <div className="platform-card-heading"><div><span>{t("dashboard.masteryKicker")}</span><h2>{t("dashboard.masteryTitle")}</h2></div></div>
-          {progress.data?.mastery.length ? [...progress.data.mastery].sort((a, b) => a.value - b.value).slice(0, 5).map((entry, index) => (
-            <div className="mastery-row vc-mastery-row" key={entry.node}><span>{topicName(entry.node)}</span><div><i style={{ width: `${entry.value}%`, background: BAR_COLORS[index % BAR_COLORS.length] }} /></div><strong>{Math.round(entry.value)}%</strong><ConfidenceBadge confidence={entry.confidence} /></div>
-          )) : <EmptyState title={t("dashboard.noMastery")}>{t("dashboard.noMasteryBody")}</EmptyState>}
-          <p className="skill-explanation">{t("progress.indicatorNote")} <Link to="/app/progress#formula">{t("progress.howCalculated")}</Link></p>
-        </section>
-        <section className="platform-card recent-card">
-          <div className="platform-card-heading"><div><span>{t("dashboard.recentKicker")}</span><h2>{t("dashboard.recentTitle")}</h2></div></div>
+      <div className="vc-grid vc-grid-halves">
+        <section className="vc-card vc-readiness-card">{progress.data ? <ReadinessSummary progress={progress.data} /> : <Skeleton lines={4} />}</section>
+        <Card kicker={t("dashboard.masteryKicker")} title={t("dashboard.masteryTitle")} className="vc-skill-card">
+          {progress.data?.mastery.length ? (
+            <ul className="vc-mastery-list">
+              {[...progress.data.mastery].sort((a, b) => a.value - b.value).slice(0, 5).map((entry, index) => (
+                <li className="vc-mastery-row" key={entry.node}>
+                  <span className="vc-mastery-name">{topicName(entry.node)}</span>
+                  <strong>{Math.round(entry.value)}%</strong>
+                  <ProgressBar value={entry.value} label={topicName(entry.node)} color={BAR_COLORS[index % BAR_COLORS.length]} />
+                  <ConfidenceBadge confidence={entry.confidence} />
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState title={t("dashboard.noMastery")}>{t("dashboard.noMasteryBody")}</EmptyState>}
+          <p className="vc-skill-explanation">{t("progress.indicatorNote")} <Link to="/app/progress#formula">{t("progress.howCalculated")}</Link></p>
+        </Card>
+      </div>
+      <div className="vc-grid vc-grid-halves">
+        <section className="vc-card vc-activity-card">
+          {progress.data ? <ActivityCalendar calendar={progress.data.calendar} /> : <Skeleton lines={4} />}
           {consistency && <p className="vc-gentle">{t(consistency.style === "off" ? "dashboard.consistencyNeutral" : "dashboard.consistency", { days: consistency.activeDaysLast7 })}</p>}
-          {progress.data?.recent.length ? progress.data.recent.map((item) => (
-            <div className="recent-row" key={item.id}><span className={item.status === "active" ? "recent-amber" : ""}>{item.status === "active" ? <RotateCcw size={13} aria-hidden="true" /> : <Check size={13} aria-hidden="true" />}</span><div><strong>{t(`activity.type.${item.type}`)}{item.nodeCode ? ` · ${topicName(item.nodeCode)}` : ""}</strong><small>{new Date(item.createdAt).toLocaleDateString(i18n.language)}</small></div><em>{t(`activity.sessionStatus.${item.status}`, { defaultValue: item.status })}</em></div>
-          )) : <p className="vc-hint">{t("dashboard.noRecent")}</p>}
         </section>
+        <Card kicker={t("dashboard.recentKicker")} title={t("dashboard.recentTitle")} className="vc-recent-card">
+          {progress.data?.recent.length ? progress.data.recent.map((item) => (
+            <div className="vc-recent-row" key={item.id}><span className={item.status === "active" ? "vc-recent-amber" : ""}>{item.status === "active" ? <RotateCcw size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}</span><div><strong>{t(`activity.type.${item.type}`)}{item.nodeCode ? ` · ${topicName(item.nodeCode)}` : ""}</strong><small>{new Date(item.createdAt).toLocaleDateString(i18n.language)}</small></div><em>{t(`activity.sessionStatus.${item.status}`, { defaultValue: item.status })}</em></div>
+          )) : <EmptyState title={t("dashboard.noRecent")} />}
+        </Card>
       </div>
     </div>
   );
 }
 
 export function PlanPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   useDocumentTitle(t("nav.plan"));
   const { activePackId } = useSession();
   const plan = usePlan(activePackId);
   if (plan.error && [403, 404].includes(plan.error.status)) return <PageError error={plan.error} />;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={t("plan.kicker")} title={t("plan.title")}>
         <Link to="/app/settings#learning" className="vc-btn vc-btn-ghost">{t("plan.changeTime")}</Link>
       </PageHeader>
-      <p className="generic-subtitle">{t("plan.subtitle")}</p>
+      <p className="vc-subtitle">{t("plan.subtitle")}</p>
       <ErrorBanner error={plan.error && plan.error.code !== "PLAN_CONFIGURATION_INVALID" ? plan.error : null} onRetry={plan.refetch} />
       {plan.error?.code === "PLAN_CONFIGURATION_INVALID" && <Notice tone="warn">{t("plan.configInvalid")}</Notice>}
-      <Card kicker={plan.data ? new Date(`${plan.data.date}T12:00:00`).toLocaleDateString() : ""} title={plan.data ? t("plan.totalOf", { total: plan.data.totalMinutes, daily: plan.data.dailyMinutes }) : t("common.loading")}>
+      <Card kicker={plan.data ? new Date(`${plan.data.date}T12:00:00`).toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" }) : ""} title={plan.data ? t("plan.totalOf", { total: plan.data.totalMinutes, daily: plan.data.dailyMinutes }) : t("common.loading")}>
         {plan.data ? <PlanList plan={plan.data} onChanged={plan.refetch} /> : !plan.error && <Skeleton lines={4} />}
       </Card>
       <p className="vc-gentle">{t("plan.rescheduleNote")}</p>
@@ -103,7 +122,7 @@ export function PracticePage() {
   const start = useStartActivity();
   const [pending, setPending] = useState(null);
   const [error, setError] = useState(null);
-  if (!manifest) return <div className="generic-platform"><Skeleton lines={6} /></div>;
+  if (!manifest) return <div className="vc-page"><Skeleton lines={6} /></div>;
   const available = new Set(manifest.contentAvailability);
   const enabled = new Set(manifest.activities.map((activity) => activity.type));
   const topics = manifest.taxonomy.filter((node) => node.type === "topic");
@@ -115,9 +134,9 @@ export function PracticePage() {
   };
   const types = ["quiz", "lesson", "code", "conversation", "speaking"].filter((type) => enabled.has(type));
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={pickText(manifest.displayName, i18n.language)} title={t("practice.title")} />
-      <p className="generic-subtitle">{t("practice.subtitle")}</p>
+      <p className="vc-subtitle">{t("practice.subtitle")}</p>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       {enabled.has("conversation") && <UsageMeter packId={manifest.packId} features={["conversation_sessions", "conversation_turns", "code_hints", "speaking_seconds"]} compact />}
       {types.map((type) => {
@@ -162,13 +181,13 @@ export function ProgressPage() {
   const isLevel = data?.readiness.method === "level_progress";
   const maxTrend = Math.max(1, ...(data?.trend ?? []).map((point) => point.value));
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <PageHeader kicker={manifest ? pickText(manifest.displayName, i18n.language) : ""} title={t("progress.title")} />
-      <p className="generic-subtitle">{t("progress.subtitle")}</p>
+      <p className="vc-subtitle">{t("progress.subtitle")}</p>
       <ErrorBanner error={progress.error} onRetry={progress.refetch} />
-      {!data ? <Skeleton lines={8} /> : (
+      {!data || !manifest ? <Skeleton lines={8} /> : (
         <div className="vc-stack">
-          <section className="platform-card readiness-card"><ReadinessSummary progress={data} /></section>
+          <section className="vc-card vc-readiness-card"><ReadinessSummary progress={data} /></section>
           {isLevel && (
             <Card kicker={t("progress.levels")} title={t("progress.levelTitle", { level: data.readiness.level })}>
               <ol className="vc-levels">
@@ -188,7 +207,7 @@ export function ProgressPage() {
             <p className="vc-hint">{t("progress.trendNote")}</p>
           </Card>
           <Card kicker={t("progress.topicsKicker")} title={t("progress.topicsTitle")}>
-            <table className="vc-table">
+            <div className="vc-table-wrap"><table className="vc-table">
               <caption className="vc-sr">{t("progress.topicsTitle")}</caption>
               <thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("progress.mastery")}</th><th scope="col">{t("progress.attempts")}</th><th scope="col">{t("progress.confidence")}</th></tr></thead>
               <tbody>
@@ -197,7 +216,7 @@ export function ProgressPage() {
                   return <tr key={node.code}><th scope="row">{topicName(node.code)}{node.level ? ` (${node.level})` : ""}</th><td>{entry ? <><ProgressBar value={entry.value} label={topicName(node.code)} /> {Math.round(entry.value)}%</> : <span className="vc-hint">{t("progress.notYet")}</span>}</td><td>{entry?.attempts ?? 0}</td><td><ConfidenceBadge confidence={entry?.confidence ?? "low"} /></td></tr>;
                 })}
               </tbody>
-            </table>
+            </table></div>
           </Card>
           <div className="vc-two-col">
             <Card kicker={t("progress.strongKicker")} title={t("progress.strongTitle")}>{data.strong.length ? <ul className="vc-list">{data.strong.map((entry) => <li key={entry.node}>{topicName(entry.node)} · {Math.round(entry.value)}%</li>)}</ul> : <p className="vc-hint">{t("progress.noneYet")}</p>}</Card>

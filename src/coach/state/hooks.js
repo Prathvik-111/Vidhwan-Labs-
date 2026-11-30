@@ -90,7 +90,7 @@ export function useCountdown(seconds) {
 
 export function useDocumentTitle(title) {
   useEffect(() => {
-    if (title) document.title = `${title} · Vidhwan Learning`;
+    if (title) document.title = `${title} · Vidhwan Labs`;
     trackProductEvent("page_view", { route: typeof location !== "undefined" ? location.pathname.replace(/[0-9a-f-]{36}/gi, ":id") : null });
   }, [title]);
 }

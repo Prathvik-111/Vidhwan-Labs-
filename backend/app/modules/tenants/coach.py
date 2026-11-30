@@ -65,7 +65,7 @@ def _csv_bytes(data: dict) -> bytes:
 
 
 def _pdf_bytes(data: dict) -> bytes:
-    lines = ["Vidhwan Coach Dashboard", f"Generated: {data['generatedAt']}"]
+    lines = ["Vidhwan Labs Coach Dashboard", f"Generated: {data['generatedAt']}"]
     lines += [f"{r['displayName']}: {r['assessments']} assessments, {r['attempts']} attempts"
               for r in data["learners"]]
     escaped = []

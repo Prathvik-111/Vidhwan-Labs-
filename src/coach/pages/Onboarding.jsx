@@ -147,15 +147,15 @@ export function OnboardingPage() {
     ...Object.fromEntries((manifest?.profileFields ?? []).map((field) => [`fields.${field.key}`, pickText(field.label, language)])),
   }), [t, manifest, language]);
 
-  if (isLearner && !packsLoaded) return <div className="generic-platform"><Skeleton lines={6} /></div>;
-  if (isLearner && packsLoaded && !enabledPacks.length) return <div className="generic-platform"><Notice tone="warn">{t("onboarding.noPacks")}</Notice></div>;
+  if (isLearner && !packsLoaded) return <div className="vc-page"><Skeleton lines={6} /></div>;
+  if (isLearner && packsLoaded && !enabledPacks.length) return <div className="vc-page"><Notice tone="warn">{t("onboarding.noPacks")}</Notice></div>;
 
   const name = steps[step];
   return (
-    <div className="generic-platform vc-onboarding">
+    <div className="vc-page vc-onboarding">
       <PageHeader kicker={t("onboarding.stepOf", { current: step + 1, total: steps.length })} title={t(`onboarding.step.${name}`)} />
       <ol className="vc-steps" aria-label={t("onboarding.progress")}>
-        {steps.map((item, index) => <li key={item} className={index < step ? "done" : index === step ? "current" : ""} aria-current={index === step ? "step" : undefined}>{index < step ? <Check size={12} aria-hidden="true" /> : index + 1}<span className="vc-sr">{t(`onboarding.step.${item}`)}</span></li>)}
+        {steps.map((item, index) => <li key={item} className={index < step ? "done" : index === step ? "current" : ""} aria-current={index === step ? "step" : undefined}><span className="vc-step-dot">{index < step ? <Check size={16} aria-hidden="true" /> : index + 1}</span><span className="vc-sr">{t(`onboarding.step.${item}`)}</span></li>)}
       </ol>
       {resumed && step > 0 && <Notice>{t("onboarding.resumed")}</Notice>}
       <Card className="vc-onboarding-card">

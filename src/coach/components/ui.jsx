@@ -5,7 +5,7 @@ import { useCountdown } from "../state/hooks.js";
 
 export function PageHeader({ kicker, title, children }) {
   return (
-    <div className="platform-welcome vc-page-header">
+    <div className="vc-welcome vc-page-header">
       <div>{kicker && <p>{kicker}</p>}<h1 tabIndex={-1} data-page-title>{title}</h1></div>
       {children && <div className="vc-header-actions">{children}</div>}
     </div>
@@ -14,8 +14,8 @@ export function PageHeader({ kicker, title, children }) {
 
 export function Card({ kicker, title, children, className = "", actions, as: Tag = "section", ...rest }) {
   return (
-    <Tag className={`platform-card vc-card ${className}`} {...rest}>
-      {(kicker || title || actions) && <div className="platform-card-heading"><div>{kicker && <span>{kicker}</span>}{title && <h2>{title}</h2>}</div>{actions}</div>}
+    <Tag className={`vc-card ${className}`} {...rest}>
+      {(kicker || title || actions) && <div className="vc-card-head"><div>{kicker && <span>{kicker}</span>}{title && <h2>{title}</h2>}</div>{actions}</div>}
       {children}
     </Tag>
   );

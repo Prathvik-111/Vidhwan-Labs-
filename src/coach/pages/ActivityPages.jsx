@@ -23,7 +23,7 @@ export function ActivityPage() {
   const View = VIEWS[type];
   if (!View) return <NotFoundView />;
   if (query.error) return <PageError error={query.error} onRetry={query.refetch} />;
-  if (!query.data) return <div className="generic-platform"><Skeleton lines={6} /></div>;
+  if (!query.data) return <div className="vc-page"><Skeleton lines={6} /></div>;
   if (query.data.type !== type) return <NotFoundView />;
   return <View session={query.data} refetch={query.refetch} setSession={query.setData} />;
 }
@@ -82,10 +82,10 @@ function QuizView({ session }) {
   };
   if (summary) {
     const correct = Object.values(answered).filter((entry) => entry.isCorrect).length;
-    return <div className="generic-platform"><ActivityHeader session={session} /><Finished title={t("quiz.doneTitle")}><p>{t("quiz.doneBody", { correct, total: Object.keys(answered).length || session.items.length })}</p></Finished></div>;
+    return <div className="vc-page"><ActivityHeader session={session} /><Finished title={t("quiz.doneTitle")}><p>{t("quiz.doneBody", { correct, total: Object.keys(answered).length || session.items.length })}</p></Finished></div>;
   }
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session} />
       <p className="vc-hint">{t("quiz.progress", { current: index + 1, total: session.items.length })}</p>
       <ErrorBanner error={error} onRetry={check} onDismiss={() => setError(null)} />
@@ -142,7 +142,7 @@ function LessonView({ session }) {
     } catch (caught) { setError(caught); } finally { setPending(false); }
   };
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session} />
       <ErrorBanner error={error} onRetry={complete} />
       <Card kicker={t("common.minutes", { count: session.lesson.minutes })} title={pickText(session.lesson.title, i18n.language, manifest?.defaultLanguage)}>
@@ -236,28 +236,28 @@ function CodeView({ session, setSession }) {
   };
   const final = job && ["passed", "failed", "timed_out", "cancelled", "unavailable"].includes(job.status);
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session} />
       <Notice>{t(usingMockApi ? "code.demoNotice" : "code.runnerNotice")}</Notice>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      <div className="coding-workspace vc-coding">
-        <div className="coding-description">
-          <div className="coding-status"><span>{t(`code.difficulty.${problem.difficulty}`)}</span><em>{t("code.testCount", { count: problem.testCount })}</em></div>
+      <div className="vc-coding-workspace vc-coding">
+        <div className="vc-coding-description">
+          <div className="vc-coding-status"><span>{t(`code.difficulty.${problem.difficulty}`)}</span><em>{t("code.testCount", { count: problem.testCount })}</em></div>
           <h2>{problem.title}</h2>
           <p>{problem.statement}</p>
-          {problem.examples.map((example, index) => <div className="example-card" key={index}><span>{t("code.example", { n: index + 1 })}</span><code>{example.input}<br />→ {example.output}</code></div>)}
+          {problem.examples.map((example, index) => <div className="vc-example-card" key={index}><span>{t("code.example", { n: index + 1 })}</span><code>{example.input}<br />→ {example.output}</code></div>)}
           <ul className="vc-hint vc-constraints">{problem.constraints.map((item) => <li key={item}>{item}</li>)}</ul>
           <div className="vc-hints">
             <h3><Lightbulb size={14} aria-hidden="true" /> {t("code.hintLadder")}</h3>
-            {session.hints.map((text, index) => <p key={index} className="coding-hint"><strong>{t(`code.hintLevel.${index + 1}`)}:</strong> {text}</p>)}
+            {session.hints.map((text, index) => <p key={index} className="vc-coding-hint"><strong>{t(`code.hintLevel.${index + 1}`)}:</strong> {text}</p>)}
             {session.hintsUsed < session.maxHintLevel && <Button variant="secondary" pending={pending === "hint"} onClick={() => hint(session.hintsUsed + 1)}>{t("code.getHint", { level: t(`code.hintLevel.${session.hintsUsed + 1}`) })}</Button>}
             {session.hintsUsed >= session.maxHintLevel && !session.solution && <Button variant="ghost" onClick={() => setSolutionConfirm(true)}>{t("code.showSolution")}</Button>}
             {session.solution && <pre className="vc-solution" aria-label={t("code.solution")}><code>{session.solution[language]}</code></pre>}
             <UsageMeter packId={session.packId} features={["code_hints", "error_explanations"]} compact />
           </div>
         </div>
-        <div className="code-editor">
-          <div className="code-toolbar">
+        <div className="vc-code-editor">
+          <div className="vc-code-toolbar">
             <label className="vc-sr" htmlFor="code-language">{t("code.language")}</label>
             <select id="code-language" value={language} onChange={(event) => { setLanguage(event.target.value); if (source === problem.starter[language]) setSource(problem.starter[event.target.value]); }}>
               {session.languages.map((item) => <option key={item} value={item}>{t(`code.lang.${item}`, { defaultValue: item })}</option>)}
@@ -292,7 +292,7 @@ function CodeView({ session, setSession }) {
               {explanation && <div className="vc-feedback"><p>{explanation.explanation}</p><p className="vc-hint">{explanation.complexity}</p></div>}
             </div>
           )}
-          <div className="code-actions vc-code-actions">
+          <div className="vc-code-actions">
             <span>{t("code.limits", { seconds: session.limits.timeSeconds, memory: Math.round(session.limits.memoryLimitKb / 1024) })}</span>
             <Button variant="secondary" pending={pending === "run"} disabled={tooLarge || (job && !final)} onClick={() => runJob("run")}>{t("code.run")}</Button>
             <Button pending={pending === "submit"} disabled={tooLarge || (job && !final)} onClick={() => runJob("submit")}>{t("code.submit")}</Button>
@@ -395,30 +395,30 @@ function ConversationView({ session }) {
 
   const canSend = convo.status === "open" && convo.remainingTurns > 0 && !report;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session}><span className="vc-pill">{t("conversation.remaining", { remaining: convo.remainingTurns, max: convo.maxTurns })}</span></ActivityHeader>
-      <p className="generic-subtitle">{pickText(convo.scenario.title, i18n.language, manifest?.defaultLanguage)}{convo.scenario.level ? ` · ${convo.scenario.level}` : ""}</p>
-      <div className="coach-workspace vc-convo">
-        <p className="coach-demo-note">{t("conversation.aiNote")}</p>
-        <div className="coach-dialog" aria-live="polite" ref={listRef}>
-          <div className="coach-message"><span>{label("conversation_name", t("activity.type.conversation"))}</span><p>{convo.opening}</p></div>
+      <p className="vc-subtitle">{pickText(convo.scenario.title, i18n.language, manifest?.defaultLanguage)}{convo.scenario.level ? ` · ${convo.scenario.level}` : ""}</p>
+      <div className="vc-coach-workspace vc-convo">
+        <p className="vc-coach-demo-note">{t("conversation.aiNote")}</p>
+        <div className="vc-coach-dialog" aria-live="polite" ref={listRef}>
+          <div className="vc-coach-message"><span>{label("conversation_name", t("activity.type.conversation"))}</span><p>{convo.opening}</p></div>
           {convo.turns.map((turn) => (
             <div key={turn.turnNo}>
-              <div className="coach-message learner"><span>{t("conversation.you")}</span><p>{turn.learnerText}</p></div>
-              <div className={`coach-message ${turn.kind !== "reply" ? "vc-msg-system" : ""}`}><span>{t(`conversation.kind.${turn.kind}`)}</span><TurnReply turn={turn} mode={convo.mode} /></div>
+              <div className="vc-coach-message vc-me"><span>{t("conversation.you")}</span><p>{turn.learnerText}</p></div>
+              <div className={`vc-coach-message ${turn.kind !== "reply" ? "vc-msg-system" : ""}`}><span>{t(`conversation.kind.${turn.kind}`)}</span><TurnReply turn={turn} mode={convo.mode} /></div>
             </div>
           ))}
-          {pendingTurn && <div className="coach-message learner vc-pending"><span>{t("conversation.you")}</span><p>{pendingTurn.text}</p><em>{sending ? t("conversation.sending") : t("conversation.notSent")}</em></div>}
+          {pendingTurn && <div className="vc-coach-message vc-me vc-pending"><span>{t("conversation.you")}</span><p>{pendingTurn.text}</p><em>{sending ? t("conversation.sending") : t("conversation.notSent")}</em></div>}
         </div>
         <ErrorBanner error={error} onRetry={pendingTurn ? send : undefined} onDismiss={() => setError(null)} />
         {error?.code === "AI_UNAVAILABLE" && <p className="vc-hint vc-pad">{t("conversation.aiFallback")}</p>}
         {convo.status === "blocked" && <Notice tone="warn">{t("conversation.blockedSession")}</Notice>}
         {convo.status === "limit_reached" && !report && <Notice>{t("conversation.limitReached")}</Notice>}
         {canSend && !pendingTurn && (
-          <form className="coach-input vc-convo-input" onSubmit={send}>
+          <form className="vc-coach-input vc-convo-input" onSubmit={send}>
             <label className="vc-sr" htmlFor="turn-text">{t("conversation.inputLabel")}</label>
             <textarea id="turn-text" value={text} maxLength={max} rows={2} onChange={(event) => setText(event.target.value)} placeholder={t("conversation.placeholder")} aria-describedby="turn-count" onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) send(event); }} />
-            <button type="submit" aria-label={t("conversation.send")} disabled={sending || !text.trim() || !online}><Send size={15} /></button>
+            <button type="submit" className="vc-btn vc-btn-primary vc-send" aria-label={t("conversation.send")} disabled={sending || !text.trim() || !online}><Send size={17} aria-hidden="true" /></button>
             <span id="turn-count" className="vc-counter">{t("common.charCount", { count: [...text].length, max })}</span>
           </form>
         )}
@@ -524,9 +524,9 @@ function SpeakingView({ session }) {
     setPending(true);
     try { await api.post(`activities/speaking/${session.id}/complete`, {}); trackProductEvent("activity_completed", { activityType: "speaking" }); setDone(true); } catch (caught) { setError(caught); } finally { setPending(false); }
   };
-  if (done) return <div className="generic-platform"><ActivityHeader session={session} /><Finished title={t("speaking.doneTitle")} /></div>;
+  if (done) return <div className="vc-page"><ActivityHeader session={session} /><Finished title={t("speaking.doneTitle")} /></div>;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session} />
       <Notice>{t("speaking.privacy")}</Notice>
       {error?.code === "MIC_DENIED" ? <Notice tone="warn">{t("speaking.micDenied")}</Notice> : <ErrorBanner error={error} onDismiss={() => setError(null)} />}
@@ -576,9 +576,9 @@ function ReflectionView({ session }) {
     setPending(true);
     try { await api.post(`activities/reflection/${session.id}/submit`, { confidence, wentWell: wentWell.trim() || null }); setSaved(true); } catch (caught) { setError(caught); } finally { setPending(false); }
   };
-  if (saved) return <div className="generic-platform"><ActivityHeader session={session} /><Finished title={t("reflection.thanks")} /></div>;
+  if (saved) return <div className="vc-page"><ActivityHeader session={session} /><Finished title={t("reflection.thanks")} /></div>;
   return (
-    <div className="generic-platform">
+    <div className="vc-page">
       <ActivityHeader session={session} />
       <ErrorBanner error={error} onRetry={submit} />
       <Card>
