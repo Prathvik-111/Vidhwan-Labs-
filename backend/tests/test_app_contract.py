@@ -303,3 +303,16 @@ def test_changing_daily_minutes_recalculates_today_and_keeps_finished_work(clien
     assert any(i["id"] == first["id"] and i["status"] == "completed" for i in after["items"])
     assert open_items and first["nodeCode"] not in {i["nodeCode"] for i in open_items}
     assert sum(i["minutes"] for i in open_items) <= 30
+
+
+@pytest.mark.parametrize("band", ["13_15", "16_17", "18_24", "25_34", "35_44", "35_plus", "45_plus"])
+def test_every_age_band_a_pack_offers_can_be_saved(client, band):
+    u = make_user(client)
+    assert client.patch(f"{API}/me", headers=u.h(), json={"ageBand": band}).status_code == 200
+
+
+def test_every_pack_age_band_is_accepted_by_the_api():
+    from app.core.fields import AGE_BANDS
+    for name in ("placement", "school", "adult_english"):
+        manifest, _ = read_app_pack(APP_PACKS / name)
+        assert set(manifest["consent_requirements"].get("allowed_age_bands", [])) <= set(AGE_BANDS), name

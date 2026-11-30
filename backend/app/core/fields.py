@@ -30,4 +30,5 @@ Code = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_.-]{0,63}$")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), AfterValidator(_no_control)]
 DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), AfterValidator(_no_control)]
 Timezone = Annotated[str, AfterValidator(_tz)]
-AGE_BANDS = ("under_13", "13_17", "18_24", "25_34", "35_44", "45_plus")
+# The coach app's bands (packs declare which they allow) plus the original backend ones, kept so stored values stay valid.
+AGE_BANDS = ("under_13", "13_15", "16_17", "13_17", "18_24", "25_34", "35_44", "35_plus", "45_plus")

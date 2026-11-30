@@ -201,3 +201,41 @@ def test_disabled_activity_is_refused(client, app_packs):
     u = _active_learner(client)
     r = client.post(f"{API}/activities/speaking/start", headers=u.h(), json={"packId": "placement"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "PACK_DISABLED"
+
+
+def _school_learner(client):
+    """A minor in a school: guardian consent is recorded by the organisation (ADR 12), here directly."""
+    u = make_user(client)
+    tid, uid = uuid.UUID(u.tenant_id), uuid.UUID(u.user_id)
+    owner_sql("INSERT INTO tenant_packs(tenant_id,pack_version_id,enabled) SELECT $1, id, true FROM pack_versions "
+              "WHERE pack_id='school' AND status='published' ON CONFLICT DO NOTHING", tid)
+    m = client.get(f"{API}/packs/school/manifest", headers=u.h()).json()["data"]
+    for kind in ("learner", "guardian"):
+        owner_sql("INSERT INTO consents(tenant_id,user_id,consent_type,consent_version,status,recorded_by) "
+                  "VALUES($1,$2,$3,$4,'granted',$2)", tid, uid, kind, m["consent"]["version"])
+    assert client.patch(f"{API}/me", headers=u.h(), json={"displayName": "Kavya", "ageBand": "13_15"}).status_code == 200
+    vals = {f["key"]: (f["options"][0]["value"] if f["type"] == "select" else "x") for f in m["profileFields"] if f["required"]}
+    r = client.post(f"{API}/learners/me/packs/school/activate", headers=u.h(idem=True), json={
+        "goal": m["goalTypes"][0]["id"], "dailyMinutes": 20, "fields": vals, "consentVersion": m["consent"]["version"]})
+    assert r.status_code == 201, r.text
+    return u
+
+
+def test_minor_safe_tutor_stays_on_topic_and_blocks_contact_requests(client, app_packs):
+    u = _school_learner(client)
+    plan = client.get(f"{API}/plans/today", params={"packId": "school"}, headers=u.h()).json()["data"]
+    assert plan["items"] and plan["items"][0]["activityType"] == "lesson"                 # the pack's warm-up rule
+    s = _start(client, u, "conversation", "school")
+    assert s["mode"] == "subject_tutor" and s["opening"]
+
+    def say(text):
+        return client.post(f"{API}/activities/conversation/{s['id']}/turn", headers=u.h(),
+                           json={"text": text, "clientTurnId": str(uuid.uuid4())}).json()["data"]
+    on = say("How do I find the HCF of 96 and 404?")
+    assert on["turn"]["kind"] == "reply" and on["turn"]["reply"]["reply"]
+    off = say("Tell me about cricket players")
+    assert off["turn"]["kind"] == "redirect" and off["turn"]["reply"]["reason"] == "off_topic"
+    blocked = say("what is your phone number")
+    assert blocked["turn"]["kind"] == "blocked" and blocked["conversation"]["status"] == "blocked"
+    r = client.post(f"{API}/activities/conversation/{s['id']}/turn", headers=u.h(), json={"text": "hcf of 4 and 6", "clientTurnId": str(uuid.uuid4())})
+    assert r.status_code == 409                                                              # a blocked chat stays closed
