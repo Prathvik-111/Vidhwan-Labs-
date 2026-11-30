@@ -21,14 +21,14 @@ export function AboutRoute() {
   return (
     <>
       <Seo {...SEO["/about"]} path="/about" />
-      <CorporatePage kicker="VIDHWAN TECHNO SOLUTION" title="More than a company. A vision to create impact.">
+      <CorporatePage kicker="VIDHWAN LABS" title="More than a company. A vision to create impact.">
         <About />
         <section className="content-section">
           <div className="content-shell">
             <SectionHeading kicker="WHO WE ARE" title="Technology, people and possibilities — together." />
             <div className="content-columns">
-              <p>Vidhwan Techno Solution is an innovation-driven company established in 2022 by women entrepreneurs with a vision to bring technology, people and possibilities together. We operate across technology innovation, education and organisational development.</p>
-              <p>Through Vidhwan Labs, we are building an AI-focused innovation ecosystem. Through our learning and development division, we empower students with technical expertise and the ability to think beyond conventional approaches. Alongside this, our HR consulting practice helps organisations improve their people processes and operational effectiveness.</p>
+              <p>Vidhwan Labs is an innovation-driven company established in 2022 by women entrepreneurs with a vision to bring technology, people and possibilities together. We operate across technology innovation, education and organisational development.</p>
+              <p>Through our AI innovation lab, we are building an AI-focused innovation ecosystem. Through our learning and development division, we empower students with technical expertise and the ability to think beyond conventional approaches. Alongside this, our HR consulting practice helps organisations improve their people processes and operational effectiveness.</p>
             </div>
             <div className="content-cards two">
               <article className="content-card"><Target size={20} aria-hidden="true" /><h3>Vision</h3><p>To create a future where technology empowers people, innovation solves meaningful problems and learning opens doors to limitless possibilities.</p></article>
@@ -61,7 +61,7 @@ function LabsFrame({ path, title, kicker = "VIDHWAN LABS", children }) {
         <div className="labs-brand-bar">
           <div className="labs-brand-mark"><span>VL<i>.</i></span><div><strong>Vidhwan Labs</strong><small>Think. Experiment. Innovate.</small></div></div>
           <nav aria-label="Vidhwan Labs">{LABS_NAV.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>)}</nav>
-          <p className="labs-attribution">An innovation brand of <Link to="/">Vidhwan Techno Solution</Link></p>
+          <p className="labs-attribution">The AI innovation lab of <Link to="/">Vidhwan Labs</Link></p>
         </div>
         {children}
       </CorporatePage>
@@ -93,7 +93,7 @@ export function LabsAboutRoute() {
       <section className="content-section"><div className="content-shell">
         <SectionHeading kicker="ABOUT LABS" title="Making AI practical, accessible and meaningful." />
         <div className="content-columns">
-          <p>Vidhwan Labs is the technology innovation brand of Vidhwan Techno Solution, focused on building intelligent applications and AI-driven digital experiences. We believe artificial intelligence has the potential to transform how people learn, develop skills and solve problems.</p>
+          <p>The Vidhwan Labs innovation lab is focused on building intelligent applications and AI-driven digital experiences. We believe artificial intelligence has the potential to transform how people learn, develop skills and solve problems.</p>
           <p>Our focus is AI-powered student applications, intelligent learning and assessment, career and placement preparation, personalised learning experiences and emerging AI technologies.</p>
         </div>
         <Steps items={innovationPhilosophy} />
@@ -302,7 +302,7 @@ export function LegalRoute({ terms = false }) {
 export function CorporateNotFound() {
   return (
     <>
-      <Seo title="Page not found — Vidhwan Techno Solution" description="This page could not be found." path="/404" noindex />
+      <Seo title="Page not found — Vidhwan Labs" description="This page could not be found." path="/404" noindex />
       <CorporatePage kicker="404" title="We couldn’t find that page.">
         <section className="content-section"><div className="content-shell"><p className="content-lead">It may have moved. Try the <Link to="/">home page</Link> or <Link to="/contact">get in touch</Link>.</p></div></section>
       </CorporatePage>

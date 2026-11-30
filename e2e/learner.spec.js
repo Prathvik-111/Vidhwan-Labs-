@@ -59,7 +59,7 @@ test.describe("learner P0 flows", () => {
     await page.getByLabel("Code editor").fill("def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n");
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByText(/Waiting in queue|Running/)).toBeVisible();
-    await expect(page.getByText("6 of 6 hidden tests passed")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("6 of 6 test cases passed")).toBeVisible({ timeout: 10_000 });
   });
 
   test("interview conversation: rubric feedback, remaining turns, finish with report", async ({ page }) => {

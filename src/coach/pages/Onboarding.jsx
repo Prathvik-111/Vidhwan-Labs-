@@ -7,7 +7,7 @@ import { trackProductEvent } from "../../services/observability.js";
 import { SUPPORTED_LOCALES, validateDisplayName, isValidTimezone } from "../../shared/validation.js";
 import { useSession } from "../state/session.jsx";
 import { useDocumentTitle } from "../state/hooks.js";
-import { applyLocale, pickText } from "../i18n.js";
+import { chooseLocale, pickText } from "../i18n.js";
 import { Button, Card, ErrorBanner, ErrorSummary, Field, Notice, PageHeader, Skeleton, useFieldMessage } from "../components/ui.jsx";
 import { ManifestRenderer } from "../components/ManifestRenderer.jsx";
 
@@ -167,7 +167,7 @@ export function OnboardingPage() {
             <legend>{t("onboarding.chooseLanguage")}</legend>
             {SUPPORTED_LOCALES.map((locale) => (
               <button type="button" key={locale.code} lang={locale.code} className={`vc-choice ${draft.preferredLanguage === locale.code ? "selected" : ""}`} aria-pressed={draft.preferredLanguage === locale.code}
-                onClick={() => { setDraft((current) => ({ ...current, preferredLanguage: locale.code })); applyLocale(locale.code); }}>
+                onClick={() => { setDraft((current) => ({ ...current, preferredLanguage: locale.code })); chooseLocale(locale.code); }}>
                 <strong>{locale.endonym}</strong>
               </button>
             ))}

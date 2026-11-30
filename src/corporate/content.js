@@ -14,7 +14,8 @@ export const LABS_URL = env.VITE_LABS_URL || "/labs";
 
 /** Company facts: render only when confirmed (blueprint launch checklist). */
 export const company = {
-  registeredName: "Vidhwan Techno Solution",
+  // Legal entity name for terms/copyright. Set VITE_COMPANY_LEGAL_NAME if it differs from the brand.
+  registeredName: env.VITE_COMPANY_LEGAL_NAME || "Vidhwan Labs",
   confirmedDetails: {
     registeredOffice: env.VITE_COMPANY_ADDRESS || null,
     businessEmail: env.VITE_COMPANY_EMAIL || null,
@@ -87,17 +88,17 @@ export const ENQUIRY_TYPES = [
 
 /** Per-route SEO (contract §13). Keyword themes from the blueprint. */
 export const SEO = {
-  "/": { title: "Vidhwan Techno Solution — AI innovation, learning and HR consulting", description: "An innovation-led company building AI-driven solutions, future-ready student learning and practical HR consulting. Est. 2022." },
-  "/about": { title: "About us — Vidhwan Techno Solution", description: "Founded in 2022 by women entrepreneurs, Vidhwan brings technology, people and possibilities together across AI innovation, learning and HR consulting." },
-  "/labs": { title: "Vidhwan Labs — AI applications for students", description: "Vidhwan Labs builds intelligent applications and AI-driven learning experiences for students. Think. Experiment. Innovate." },
-  "/labs/about": { title: "About Vidhwan Labs — the innovation brand of Vidhwan Techno Solution", description: "Vidhwan Labs is the technology innovation brand of Vidhwan Techno Solution, focused on practical, accessible AI." },
+  "/": { title: "Vidhwan Labs — AI innovation, learning and HR consulting", description: "An innovation-led company building AI-driven solutions, future-ready student learning and practical HR consulting. Est. 2022." },
+  "/about": { title: "About us — Vidhwan Labs", description: "Founded in 2022 by women entrepreneurs, Vidhwan brings technology, people and possibilities together across AI innovation, learning and HR consulting." },
+  "/labs": { title: "AI solutions for students — Vidhwan Labs", description: "Vidhwan Labs builds intelligent applications and AI-driven learning experiences for students. Think. Experiment. Innovate." },
+  "/labs/about": { title: "Our AI innovation lab — Vidhwan Labs", description: "Vidhwan Labs' innovation lab is focused on practical, accessible AI." },
   "/labs/products": { title: "AI products for students — Vidhwan Labs", description: "AI products from Vidhwan Labs with their current status: in development, beta or available." },
   "/labs/projects": { title: "Projects and innovation — Vidhwan Labs", description: "How Vidhwan Labs approaches innovation: identify, understand, experiment, build and improve." },
   "/labs/institutions": { title: "For institutions — Vidhwan Labs", description: "Workshops, innovation programmes and AI learning collaborations for educational institutions." },
   "/learning": { title: "AI training for engineering students — Learning & Development", description: "Generative AI, machine learning, Python and problem-solving programmes for students. Learn, apply, build, present." },
-  "/hr-consulting": { title: "HR consulting and HRMS advisory — Vidhwan Techno Solution", description: "HR process consulting, HRMS advisory, recruitment, employee lifecycle and HR policy support for growing organisations." },
+  "/hr-consulting": { title: "HR consulting and HRMS advisory — Vidhwan Labs", description: "HR process consulting, HRMS advisory, recruitment, employee lifecycle and HR policy support for growing organisations." },
   "/insights": { title: "Insights — AI learning, placement preparation and design thinking", description: "Ideas and perspectives on AI, student development, problem solving and the workplace." },
   "/contact": { title: "Contact us — start a conversation with Vidhwan", description: "Enquiries from students, institutions, businesses and technology partners." },
-  "/privacy": { title: "Privacy policy — Vidhwan Techno Solution", description: "How this website handles enquiry details and analytics." },
-  "/terms": { title: "Terms and conditions — Vidhwan Techno Solution", description: "Terms for using the Vidhwan Techno Solution website." },
+  "/privacy": { title: "Privacy policy — Vidhwan Labs", description: "How this website handles enquiry details and analytics." },
+  "/terms": { title: "Terms and conditions — Vidhwan Labs", description: "Terms for using the Vidhwan Labs website." },
 };

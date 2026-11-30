@@ -19,6 +19,15 @@ if (!i18n.isInitialized) {
   });
 }
 
+let chosenLocale = null;
+/** The learner picked a language on screen (before it is saved): it must win over pack defaults that load later. */
+export function chooseLocale(code) {
+  chosenLocale = code;
+  applyLocale(code);
+}
+export function chosenLocaleThisSession() { return chosenLocale; }
+export function forgetChosenLocale() { chosenLocale = null; }
+
 export function applyLocale(code) {
   const supported = SUPPORTED_LOCALES.find((locale) => locale.code === code) ?? SUPPORTED_LOCALES[0];
   if (i18n.language !== supported.code) i18n.changeLanguage(supported.code);

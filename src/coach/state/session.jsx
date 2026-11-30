@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, clearApiState, setApiContext, setUnauthenticatedHandler } from "../../services/apiClient.js";
-import { applyLocale } from "../i18n.js";
+import { applyLocale, chosenLocaleThisSession, forgetChosenLocale } from "../i18n.js";
 
 const SessionContext = createContext(null);
 const PREF_KEY = "vidhwan-active-context"; // non-sensitive UI preference (tenant/pack selection only)
@@ -114,7 +114,7 @@ export function SessionProvider({ children }) {
   }, [activeTenantId, activePackId]);
 
   // Locale fallback order: user → pack default → English (contract §3).
-  useEffect(() => { applyLocale(state.user?.preferredLanguage ?? manifest?.defaultLanguage ?? "en"); }, [state.user?.preferredLanguage, manifest?.defaultLanguage]);
+  useEffect(() => { applyLocale(state.user?.preferredLanguage ?? chosenLocaleThisSession() ?? manifest?.defaultLanguage ?? "en"); }, [state.user?.preferredLanguage, manifest?.defaultLanguage]);
 
   const value = useMemo(() => ({
     ...state, role, membership, activeTenantId, activePackId, learnerPacks, manifest, packsLoaded,
@@ -138,6 +138,7 @@ export function SessionProvider({ children }) {
       return response;
     },
     async logout() {
+      forgetChosenLocale();
       try { await api.post("auth/logout", undefined, { tenant: false }); } catch { /* sign out locally regardless */ }
       signOutLocally();
     },

@@ -47,7 +47,7 @@
 .labs-brand-mark > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #8b78df, #2876b9); color: #fff; font: 800 15px var(--display); }
 .labs-brand-mark i { color: #65d6c2; font-style: normal; }
 .labs-brand-mark strong { display: block; font: 700 15px var(--display); }
-.labs-brand-mark small { font-size: 11px; opacity: .8; }
+.labs-brand-mark small { font-size: 13px; opacity: .8; }
 .labs-brand-bar nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .labs-brand-bar nav a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #c8d4ea; }
 .labs-brand-bar nav a.active, .labs-brand-bar nav a:hover { background: rgba(139,120,223,.25); color: #fff; }
@@ -80,7 +80,7 @@
 .enquiry-summary ul { margin: 6px 0 0; padding-left: 18px; }
 .enquiry-summary a { color: inherit; text-decoration: underline; }
 .enquiry-error { display: block; margin-top: 4px; color: #b3261e; font-size: 12px; font-weight: 600; }
-.enquiry-count { display: block; margin-top: 4px; text-align: right; font-size: 11px; }
+.enquiry-count { display: block; margin-top: 4px; text-align: right; font-size: 13px; }
 .enquiry-honeypot { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .enquiry-consent { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; margin-top: 6px; font-size: 13px !important; line-height: 1.5; }
 .enquiry-consent input { width: 18px !important; height: 18px !important; min-height: 0 !important; margin-top: 2px; flex: 0 0 auto; accent-color: #137f70; }
@@ -111,6 +111,9 @@
 
 /* AA contrast for small helper text in the original contact form (contract §3: minimum AA). */
 .contact-form .form-heading > span, .contact-form .optional, .contact-form .form-submit-row > span, .enquiry-count { color: #4b5d66 !important; opacity: 1 !important; }
-.contact-form .form-heading > span, .contact-form .form-submit-row > span { font-size: 10px; }
-.contact-form .optional { font-size: 11px; }
+.contact-form .form-heading > span, .contact-form .form-submit-row > span { font-size: 12px; }
+.contact-form .optional { font-size: 13px; }
 .content-card ul:not(.check-list) { list-style: disc; }
+
+/* Decorative hero label collides with the scroll cue on phones */
+@media (max-width: 560px) { .hero-index { display: none; } }

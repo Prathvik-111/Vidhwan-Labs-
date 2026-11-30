@@ -16,7 +16,7 @@ import {
   pillars,
   thinkingSkills,
 } from "../mock-data/index.js";
-import { COACH_APP_URL, insightArticles, pillarHeadlines } from "./content.js";
+import { COACH_APP_URL, company, insightArticles, pillarHeadlines } from "./content.js";
 import { trackCorporateEvent } from "./analytics.js";
 import { EnquiryForm } from "./EnquiryForm.jsx";
 
@@ -32,9 +32,9 @@ export function useReveal() {
 
 export function Wordmark({ dark = false }) {
   return (
-    <a className={`wordmark ${dark ? "wordmark-dark" : ""}`} href="/" aria-label="Vidhwan Techno Solution home">
+    <a className={`wordmark ${dark ? "wordmark-dark" : ""}`} href="/" aria-label="Vidhwan Labs home">
       <span className="wordmark-name">vidhwan<span>.</span></span>
-      <span className="wordmark-sub">TECHNO SOLUTION</span>
+      <span className="wordmark-sub">LABS</span>
     </a>
   );
 }
@@ -560,7 +560,7 @@ export function Navigation() {
             <a key={id} href={route} className={location.pathname === route ? "nav-active" : active === id ? "nav-active" : ""}>{label}</a>
           ))}
           <a href="/contact" className={location.pathname === "/contact" ? "nav-active" : active === "contact" ? "nav-active" : ""}>Contact us</a>
-          <a href={`${COACH_APP_URL}/login`} onClick={() => trackCorporateEvent("outbound_coach_app", { location: "nav" })} className="nav-cta" style={{ marginLeft: "6px", padding: "6px 12px", fontSize: "11px" }}>Login / Sign up</a>
+          <a href={`${COACH_APP_URL}/login`} onClick={() => trackCorporateEvent("outbound_coach_app", { location: "nav" })} className="nav-cta" style={{ marginLeft: "6px", padding: "8px 14px", fontSize: "12px" }}>Login / Sign up</a>
           <div className="nav-dropdown">
             <a href="/#pillars" className="nav-dropdown-trigger">What we do <ChevronDown size={13} /></a>
             <div className="dropdown-panel">
@@ -626,7 +626,7 @@ export function Hero() {
         <motion.div className="hero-content" {...reveal}>
           <div className="hero-label"><span className="status-pulse" /> INNOVATION, WITH INTENTION</div>
           <BinaryTextReveal />
-          <p>We bring together technology, innovation and human potential to create meaningful impact. At Vidhwan Techno Solution, we build intelligent AI-driven solutions, empower students with future-ready skills and help organisations strengthen their people and processes.</p>
+          <p>We bring together technology, innovation and human potential to create meaningful impact. At Vidhwan Labs, we build intelligent AI-driven solutions, empower students with future-ready skills and help organisations strengthen their people and processes.</p>
           <div className="hero-actions">
             <Button href="#pillars" onClick={() => trackCorporateEvent("cta_click", { cta: "hero_explore" })}>Explore what we do</Button>
             <a className="text-link light-link" href="#contact" onClick={() => trackCorporateEvent("cta_click", { cta: "hero_collaborate" })}>Let’s collaborate <ArrowRight size={16} /></a>
@@ -638,7 +638,7 @@ export function Hero() {
       </div>
       <div className="hero-footnote"><span>01</span><span className="footnote-line" /> A different kind of thinking</div>
       <a className="scroll-cue" href="#philosophy"><span>SCROLL TO EXPLORE</span><ArrowDown size={15} /></a>
-      <div className="hero-index">VIDHWAN&nbsp; / &nbsp;EST. 2022</div>
+      <div className="hero-index">VIDHWAN LABS&nbsp; / &nbsp;EST. 2022</div>
     </section>
   );
 }
@@ -711,9 +711,9 @@ export function Labs() {
       <div className="labs-orb orb-large" /><div className="labs-orb orb-small" />
       <div className="labs-layout">
         <motion.div className="labs-copy" {...reveal}>
-          <p className="eyebrow eyebrow-dark"><span className="eyebrow-dot" /> MEET VIDHWAN LABS</p>
+          <p className="eyebrow eyebrow-dark"><span className="eyebrow-dot" /> THE VIDHWAN LABS INNOVATION LAB</p>
           <h2>Think.<br />Experiment.<br /><span>Innovate.</span></h2>
-          <p className="labs-description">Vidhwan Labs is the technology innovation brand of Vidhwan Techno Solution, focused on building intelligent applications and AI-driven digital experiences.</p>
+          <p className="labs-description">Our innovation lab is focused on building intelligent applications and AI-driven digital experiences.</p>
           <a className="text-link" href="#coaching">Explore the possibilities <ArrowRight size={16} /></a>
           <div className="labs-status"><span className="status-pulse" /> Exploring what’s possible <span>·</span> Product concepts in development</div>
         </motion.div>
@@ -814,7 +814,7 @@ export function Dashboard({ track }) {
   const isEnglish = track.id === "adult";
   const stats = isSchool ? ["5", "Algebra"] : isEnglish ? ["4", "Fluency"] : ["8", "Arrays"];
   return (
-    <div className="dashboard-window">
+    <div className="dashboard-window" aria-hidden="true">
       <div className="dashboard-topbar"><div className="dashboard-brand"><span className="dashboard-dot" /> your learning space</div><div className="dashboard-avatar">A</div></div>
       <div className="dashboard-content">
         <div className="dashboard-greeting"><div><span>MONDAY, 12 MAY · SAMPLE DATA</span><h3>Good morning, Alex <span>✦</span></h3><p>Ready to make progress today?</p></div><div className="readiness-pill"><Sparkles size={12} /> Readiness · Medium</div></div>
@@ -940,12 +940,12 @@ export function About() {
           <h2>More Than a Company.<br /><span>A Vision to Create Impact.</span></h2>
         </motion.div>
         <motion.div className="about-story" {...reveal}>
-          <p>Established in 2022, Vidhwan Techno Solution is an innovation-driven company bringing technology, learning and HR consulting together under one purpose: helping people and organisations move forward.</p>
+          <p>Established in 2022, Vidhwan Labs is an innovation-driven company bringing technology, learning and HR consulting together under one purpose: helping people and organisations move forward.</p>
           <p>Founded by women entrepreneurs, we believe diverse perspectives, practical learning and thoughtful innovation can open up new possibilities.</p>
         </motion.div>
       </div>
       <div className="about-timeline">
-        <motion.div className="about-year" {...reveal}><span>OUR STORY</span><strong>2022<span>—</span></strong><p>Vidhwan Techno Solution is established.</p></motion.div>
+        <motion.div className="about-year" {...reveal}><span>OUR STORY</span><strong>2022<span>—</span></strong><p>Vidhwan Labs is established.</p></motion.div>
         <motion.div className="about-purpose" {...reveal}>
           <div><span className="about-marker"><Target size={17} /></span><div><span>OUR VISION</span><p>A future where technology and human potential grow together.</p></div></div>
           <div><span className="about-marker"><Compass size={17} /></span><div><span>OUR MISSION</span><p>Make meaningful progress possible through innovation, learning and people-first thinking.</p></div></div>
@@ -1032,13 +1032,12 @@ export function Footer() {
           <p>Empowering Minds. Engineering Intelligence.<br />Transforming Tomorrow.</p>
           <p className="footer-pillars">Technology | Innovation | Learning | People</p>
         </div>
-        <nav className="footer-links" aria-label="Quick links"><span>QUICK LINKS</span><a href="/">Home</a><a href="/about">About Us</a><a href="/labs">Vidhwan Labs</a><a href="/learning">Learning &amp; Development</a></nav>
+        <nav className="footer-links" aria-label="Quick links"><span>QUICK LINKS</span><a href="/">Home</a><a href="/about">About Us</a><a href="/labs">AI Solutions</a><a href="/learning">Learning &amp; Development</a></nav>
         <nav className="footer-links" aria-label="More links"><span>&nbsp;</span><a href="/hr-consulting">HR Consulting</a><a href="/insights">Insights</a><a href="/contact">Contact</a><a href={`${COACH_APP_URL}/login`} onClick={() => trackCorporateEvent("outbound_coach_app", { location: "footer" })}>Learner login <ArrowUpRight size={13} /></a></nav>
         <a className="footer-cta" href="/contact" onClick={() => trackCorporateEvent("cta_click", { cta: "footer_question" })}>Have a good<br />question? <ArrowUpRight size={19} /></a>
       </div>
-      <p className="footer-attribution">Vidhwan Labs – An innovation brand of Vidhwan Techno Solution.</p>
-      <div className="footer-bottom">
-        <span>© {year} Vidhwan Techno Solution. All Rights Reserved.</span>
+            <div className="footer-bottom">
+        <span>© {year} {company.registeredName}. All Rights Reserved.</span>
         <span><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a> | <button type="button" className="footer-cookie-btn" onClick={() => window.dispatchEvent(new Event("vidhwan:cookie-settings"))}>Cookie settings</button></span>
         <span>Built on curiosity <span className="footer-heart">✳</span></span>
       </div>

@@ -41,7 +41,7 @@ test.describe("corporate site", () => {
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Vidhwan/);
-    await expect(page.getByText("Vidhwan Labs – An innovation brand of Vidhwan Techno Solution.")).toBeVisible();
+    await expect(page.getByText(/© \d{4} Vidhwan Labs\. All Rights Reserved\./)).toBeVisible();
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(scroll).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
@@ -72,7 +72,7 @@ test.describe("corporate site", () => {
   test("Labs product page shows honest status and the product template", async ({ page }) => {
     await page.goto("/labs/products/ai-coaching-platform");
     await expect(page.locator(".product-status").first()).toHaveText("In development");
-    await expect(page.getByText("An innovation brand of")).toBeVisible();
+    await expect(page.getByText("VIDHWAN LABS · PRODUCT")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Key features" })).toBeVisible();
   });
 

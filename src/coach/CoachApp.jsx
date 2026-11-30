@@ -64,6 +64,7 @@ export default function CoachApp() {
           <Route path="onboarding" element={<OnboardingPage />} />
           <Route path="plan" element={learner(<PlanPage />)} />
           <Route path="assessment" element={learner(<AssessmentListPage />)} />
+          <Route path="assessments" element={<Navigate to="/app/assessment" replace />} />
           <Route path="assessment/:id" element={learner(<AssessmentPage />)} />
           <Route path="practice" element={learner(<PracticePage />)} />
           <Route path="activity/:type/:sessionId" element={learner(<ActivityPage />)} />
