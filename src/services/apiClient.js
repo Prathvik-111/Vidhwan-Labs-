@@ -120,6 +120,13 @@ export async function apiRequest(path, options = {}) {
   const { method = "GET", body, query, idempotencyKey, tenant = true, signal, timeoutMs = DEFAULT_TIMEOUT_MS, notifyUnauthenticated = true, _retried = false } = options;
   const upper = method.toUpperCase();
   const requestId = `web-${uuid()}`;
+  // After a reload the access token (memory only) is gone: get a new one from the refresh cookie first,
+  // instead of letting every first request fail with 401. Single flight, so parallel queries share it.
+  let preRefreshed = false;
+  if (!usingMockApi && !accessToken && !_retried && !String(path).startsWith("auth/")) {
+    await refreshOnce().catch(() => false);
+    preRefreshed = true;
+  }
   const headers = new Headers({ Accept: "application/json", "X-Request-Id": requestId });
   if (tenant && context.tenantId) headers.set("X-Tenant-Id", context.tenantId);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -158,7 +165,7 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (response.status === 401 && !_retried && !String(path).startsWith("auth/")) {
-    const ok = await refreshOnce().catch(() => false);
+    const ok = !preRefreshed && await refreshOnce().catch(() => false);
     if (ok) return apiRequest(path, { ...options, _retried: true });
     if (notifyUnauthenticated) onUnauthenticated();
     throw new ApiError({ status: 401, code: "UNAUTHENTICATED", requestId: payload?.meta?.requestId ?? requestId });

@@ -26,6 +26,7 @@ from .engine import (
     PlanConfigurationError,
     compute_readiness,
     generate_plan,
+    select_template,
     weak_and_strong,
 )
 
@@ -164,9 +165,32 @@ async def plan_view(conn, plan_id, daily_minutes: int) -> dict:
 async def ensure_plan(conn, ctx: Ctx, pack_id: str, plan_date: date):
     prof, app, available = await app_context(conn, ctx, pack_id)
     await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", f"plan:{prof['id']}:{plan_date}")
-    existing = await conn.fetchval("SELECT id FROM plans WHERE learner_pack_profile_id=$1 AND plan_date=$2", prof["id"], plan_date)
+    existing = await conn.fetchrow("SELECT id, template_id FROM plans WHERE learner_pack_profile_id=$1 AND plan_date=$2",
+                                   prof["id"], plan_date)
     if existing:
-        return await plan_view(conn, existing, prof["daily_minutes"])
+        try:
+            wanted = select_template(app, prof["daily_minutes"])["id"]
+        except PlanConfigurationError:
+            wanted = existing["template_id"]
+        if wanted == existing["template_id"]:
+            return await plan_view(conn, existing["id"], prof["daily_minutes"])
+        # The learner changed their daily time: today's open items are replaced (history kept); what they already
+        # finished today stays, and those topics are not scheduled again.
+        await conn.execute("UPDATE plan_items SET status='superseded', version=version+1, updated_at=now() "
+                           "WHERE plan_id=$1 AND status IN ('scheduled','in_progress')", existing["id"])
+        done = [r["code"] for r in await conn.fetch(
+            "SELECT t.code FROM plan_items i JOIN taxonomy_nodes t ON t.id=i.node_id WHERE i.plan_id=$1 AND i.status <> 'superseded'",
+            existing["id"])]
+        draft = generate_plan(app, await mastery_for(conn, prof["id"]), prof["daily_minutes"], [], available, done)
+        node_ids = {r["code"]: r["id"] for r in await conn.fetch(
+            "SELECT id, code FROM taxonomy_nodes WHERE pack_version_id=$1", prof["pack_version_id"])}
+        start = await conn.fetchval("SELECT COALESCE(max(ordinal),0) FROM plan_items WHERE plan_id=$1", existing["id"])
+        await conn.execute("UPDATE plans SET template_id=$2 WHERE id=$1", existing["id"], draft["templateId"])
+        await conn.executemany(
+            "INSERT INTO plan_items(tenant_id,plan_id,node_id,activity_type,estimate_minutes,reason,ordinal) VALUES($1,$2,$3,$4,$5,$6,$7)",
+            [(ctx.tenant_id, existing["id"], node_ids[d["nodeCode"]], TO_BACKEND.get(d["activityType"], d["activityType"]),
+              d["minutes"], json.dumps(d["reason"]), start + i + 1) for i, d in enumerate(draft["items"])])
+        return await plan_view(conn, existing["id"], prof["daily_minutes"])
     # Missed days reschedule silently: earlier open items are superseded; skipped/failed topics come back first.
     carried = [r["code"] for r in await conn.fetch(
         "SELECT DISTINCT t.code FROM plan_items i JOIN plans p ON p.id=i.plan_id JOIN taxonomy_nodes t ON t.id=i.node_id "

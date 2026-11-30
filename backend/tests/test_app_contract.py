@@ -289,3 +289,17 @@ def test_someone_elses_assessment_is_not_found(client, app_packs):
     a = _start_assessment(client, a_user)
     assert client.get(f"{API}/assessments/{a['id']}", headers=b_user.h()).status_code == 404
     assert client.get(f"{API}/assessments", params={"packId": "placement"}, headers=b_user.h()).json()["data"] == []
+
+
+def test_changing_daily_minutes_recalculates_today_and_keeps_finished_work(client, app_packs):
+    u = _active_learner(client)
+    before = client.get(f"{API}/plans/today", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    first = before["items"][0]
+    client.patch(f"{API}/plan-items/{first['id']}", headers=u.h(), json={"status": "completed", "expectedVersion": 1})
+    assert client.patch(f"{API}/learners/me/packs/placement", headers=u.h(), json={"dailyMinutes": 30}).status_code == 200
+    after = client.get(f"{API}/plans/today", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    assert after["id"] == before["id"] and after["dailyMinutes"] == 30 and after["templateId"] != before["templateId"]
+    open_items = [i for i in after["items"] if i["status"] == "scheduled"]
+    assert any(i["id"] == first["id"] and i["status"] == "completed" for i in after["items"])
+    assert open_items and first["nodeCode"] not in {i["nodeCode"] for i in open_items}
+    assert sum(i["minutes"] for i in open_items) <= 30
