@@ -132,3 +132,87 @@ def test_existing_yaml_packs_keep_the_backend_projection(client, pack):
     enable_pack(u.tenant_id)
     m = client.get(f"{API}/packs/placement_engineering/manifest", headers=u.h()).json()["data"]
     assert m["packId"] == "placement_engineering" and "enabledActivities" in m
+
+
+def _active_learner(client):
+    u = make_user(client)
+    fields = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]["profileFields"]
+    values = {f["key"]: (f["options"][0]["value"] if f["type"] == "select" else "x") for f in fields if f["required"]}
+    r = _onboard(client, u, fields=values)
+    assert r.status_code == 201, r.text
+    return u
+
+
+def test_home_progress_has_the_app_shape(client, app_packs):
+    u = _active_learner(client)
+    d = client.get(f"{API}/learners/me/progress", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    assert len(d["calendar"]) == 126 and len(d["trend"]) == 6
+    assert d["readiness"]["method"] == "readiness" and d["readiness"]["confidence"] == "low"
+    assert {c["key"] for c in d["readiness"]["components"]} >= {"aptitude", "coding", "consistency"}
+    assert d["mastery"] == [] and d["weak"] == [] and d["recent"] == []
+    assert d["consistency"]["activeDaysLast7"] == 0 and d["formula"]["method"] == "readiness"
+
+
+def test_today_plan_fits_the_minutes_and_only_uses_topics_with_content(client, app_packs):
+    u = _active_learner(client)
+    m = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]
+    p = client.get(f"{API}/plans/today", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    assert p["dailyMinutes"] == 60 and 0 < p["totalMinutes"] <= 60 and p["items"]
+    for item in p["items"]:
+        assert f"{item['activityType']}:{item['nodeCode']}" in m["contentAvailability"]
+        assert item["reason"]["code"] == "not_started" and item["status"] == "scheduled" and item["version"] == 1
+    again = client.get(f"{API}/plans/today", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    assert again["id"] == p["id"]                                   # one plan per day
+    first = p["items"][0]
+    r = client.patch(f"{API}/plan-items/{first['id']}", headers=u.h(), json={"status": "skipped", "expectedVersion": 1})
+    assert r.status_code == 200 and r.json()["data"]["status"] == "skipped" and r.json()["data"]["nodeCode"] == first["nodeCode"]
+    r = client.patch(f"{API}/plan-items/{first['id']}", headers=u.h(), json={"status": "completed", "expectedVersion": 1})
+    assert r.status_code == 409
+
+
+def test_usage_meter_lists_the_pack_limits(client, app_packs):
+    u = _active_learner(client)
+    d = client.get(f"{API}/usage/me", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    counters = {c["feature"]: c for c in d["counters"]}
+    assert counters["code_hints"]["limit"] == 10 and counters["code_hints"]["remaining"] == 10 and d["resetsAt"]
+
+
+def test_another_learner_cannot_touch_my_plan_items(client, app_packs):
+    a, b = _active_learner(client), _active_learner(client)
+    item = client.get(f"{API}/plans/today", params={"packId": "placement"}, headers=a.h()).json()["data"]["items"][0]
+    assert client.patch(f"{API}/plan-items/{item['id']}", headers=b.h(), json={"status": "skipped", "expectedVersion": 1}).status_code == 404
+
+
+@pytest.mark.parametrize("name", ["placement", "school", "adult_english"])
+def test_planner_follows_the_pack_rules(name):
+    from app.modules.appapi.engine import generate_plan
+    manifest, content = read_app_pack(APP_PACKS / name)
+    available = set(content_availability(content))
+    block = manifest["plan_templates"]
+    for minutes in block["allowed_daily_minutes"]:
+        tmpl = next(t for t in block["templates"] if t["minutes"] == minutes)
+        p = generate_plan(manifest, {}, minutes, [], available)
+        assert 0 < p["totalMinutes"] <= minutes and len(p["items"]) <= tmpl["max_items"]
+        assert all(f"{i['activityType']}:{i['nodeCode']}" in available for i in p["items"])
+        assert len({i["nodeCode"] for i in p["items"]}) == len(p["items"])     # no topic twice in a day
+        if block.get("warmup_activity"):
+            assert p["items"][0]["activityType"] == block["warmup_activity"]
+    biggest = generate_plan(manifest, {}, max(block["allowed_daily_minutes"]), [], available)
+    kinds = {i["activityType"] for i in biggest["items"]}
+    if name == "placement":
+        assert "code" in kinds                       # coding topics get coding problems, not quizzes
+    if name == "adult_english":
+        assert len(kinds) >= 3                       # the pack's mix rotates activity types
+
+
+def test_planner_puts_rescheduled_and_weak_topics_first():
+    from app.modules.appapi.engine import generate_plan
+    manifest, content = read_app_pack(APP_PACKS / "placement")
+    available = set(content_availability(content))
+    topics = [t["code"] for t in manifest["taxonomy"] if t["type"] == "topic"
+              and f"{manifest['plan_templates']['activity_for_domain'][t['parent_code']]}:{t['code']}" in available]
+    weak, carried = topics[1], topics[2]
+    mastery = {weak: {"node": weak, "value": 20, "attempts": 4, "confidence": "medium"}}
+    p = generate_plan(manifest, mastery, 60, [carried], available)
+    assert p["items"][0]["nodeCode"] == carried and p["items"][0]["reason"]["code"] == "rescheduled"
+    assert p["items"][1]["nodeCode"] == weak and p["items"][1]["reason"] == {"code": "weak_topic", "node": weak, "mastery": 20}

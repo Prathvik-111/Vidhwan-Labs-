@@ -27,6 +27,7 @@ from .modules.learning.progress import router as progress_router
 from .modules.packs.router import router as packs_router
 from .modules.tenants.router import router as tenants_router
 from .modules.users.router import router as users_router
+from .modules.appapi.learner import router as app_learner_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -69,7 +70,8 @@ def create_app() -> FastAPI:
         return error_response(code, status=e.status_code)
 
     api = APIRouter(prefix="/api/v1")
-    for r in (auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
+    # app_learner_router first: where the app contract and older routes share a path, the contract wins (ADR 12)
+    for r in (app_learner_router, auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
               code_router, conversations_router, plans_router, progress_router, gateway_router):
         api.include_router(r)
     app.include_router(api)

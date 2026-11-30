@@ -426,7 +426,7 @@
 .vc-app .vc-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--r-lg); background: rgba(255, 255, 255, .14); backdrop-filter: blur(6px); }
 .vc-app .vc-hero-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 18px 16px; background: rgba(12, 31, 51, .55); }
 .vc-app .vc-hero-stats dt { color: #b9cadb; font-size: 13px; line-height: 1.35; }
-.vc-app .vc-hero-stats dd { margin: 0; color: #fff; font: 800 clamp(22px, 2.2vw, 28px)/1.1 var(--font-display); letter-spacing: -.02em; white-space: nowrap; }
+.vc-app .vc-hero-stats dd { margin: 0; color: #fff; font: 800 clamp(18px, 1.7vw, 26px)/1.15 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
 
 /* today's plan */
 .vc-app .vc-daily-card > .vc-hint { margin: -8px 0 8px; }

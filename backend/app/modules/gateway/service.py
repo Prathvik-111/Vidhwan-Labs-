@@ -120,13 +120,20 @@ async def _log(conn, ctx, req, actor, prompt_hash, *, outcome, cached=False, pro
         None if cost is None else _dec(cost), cached, provider_called, latency, outcome, prompt_hash)
 
 
+# App-format packs name daily limits after the learner-facing feature (ADR 12).
+APP_LIMIT_KEY = {"explanation": "quiz_explanations", "hint": "code_hints", "interview_session": "conversation_turns",
+                 "resume_review": "resume_analysis"}
+
+
 async def _reserve(conn, ctx, req, actor, est: float):
     """Atomic: the WHERE clause inside the upsert enforces the cap, so concurrent requests cannot overshoot."""
     row = await conn.fetchrow(
-        "SELECT pv.manifest_json->'ai_limits_per_day'->>$2 AS lim, tp.limits_override_json->>$2 AS ov, "
+        "SELECT COALESCE(pv.manifest_json->'ai_limits_per_day'->>$2, pv.app_manifest_json->'ai_limits_per_day'->>$4) AS lim, "
+        "tp.limits_override_json->>$2 AS ov, "
         "tp.budget_override_json->>'monthly' AS pack_budget, t.settings_json->>'ai_monthly_budget' AS tenant_budget "
         "FROM pack_versions pv JOIN tenant_packs tp ON tp.pack_version_id=pv.id AND tp.tenant_id=$3 "
-        "JOIN tenants t ON t.id=$3 WHERE pv.id=$1", req.pack_version_id, req.feature, ctx.tenant_id)
+        "JOIN tenants t ON t.id=$3 WHERE pv.id=$1", req.pack_version_id, req.feature, ctx.tenant_id,
+        APP_LIMIT_KEY.get(req.feature, req.feature))
     if row is None:
         return _Reject("FORBIDDEN", "blocked"), []
     raw = row["ov"] if row["ov"] is not None else row["lim"]

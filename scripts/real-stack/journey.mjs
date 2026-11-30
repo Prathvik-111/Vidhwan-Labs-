@@ -147,12 +147,13 @@ try {
     console.log("   alert:", m.subject);
     await other.close();
   });
-  await step("onboarding is reachable for the new learner", async () => {
+  await step("learner home loads (readiness, plan, calendar)", async () => {
     await page.goto(`${APP}/app`);
     await page.locator("h1").first().waitFor({ timeout: 15000 }); await page.waitForTimeout(800);
     await page.screenshot({ path: `${SHOTS}/05-after-login.png`, fullPage: true });
     const h = await page.locator("h1").first().textContent();
     console.log("   landed on:", page.url(), "|", h);
+    if (/couldn't find/i.test(h)) throw new Error("learner home did not load");
   });
 } catch { /* reported below */ }
 console.log("\nemails received for", email, ":", mailsFor(email).map((m) => m.subject));
