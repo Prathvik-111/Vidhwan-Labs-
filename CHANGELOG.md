@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30, later)
+- The whole coach app runs on the real backend (ADR 12): learner home with the app's planner, assessments, quiz/lesson/code/conversation/speaking/reflection activities, resume review, coach console with CSV export, and the admin console (organisations, packs, AI usage, audit log). Migrations 013 (encrypted pack content, partial-credit scores) and 014 (file size follows the pack).
+- Placement coding problems carry real hidden tests and Python/Java harnesses for Judge0.
+- Changing daily minutes recalculates today's plan, keeping finished work.
+
+### Fixed (2026-11-30, later)
+- Real-API builds bundled the mock, including every answer key, hidden test and solution.
+- Resume uploads: local uploads always 404'd, S3 uploads never completed, and the API container could not write its upload folder; uploads now go through the API, are scanned and stored encrypted on a persistent volume.
+- CORS blocked `PUT` (resume upload, onboarding draft) for split-origin deployments.
+- A Two Sum hidden test had two valid answers; the usage meter never counted conversation sessions or speaking time; pages started with failed 401 requests after a reload; system actions showed as "— (—)" in the audit log.
+
 ### Added (2026-11-30)
 - Coach app design system v3 on its own class namespace (one stylesheet), redesigned learner home, responsive shell (sidebar → icon rail → bottom tabs), readable type (12px floor) on the public website, screenshots of every page in `docs/screenshots/`.
 - Backend serves the app contract for sign-in and onboarding (ADR 12): app-format packs (`scripts/load_pack.py ../packs/<id>`), `GET /tenants/{id}/packs`, app manifest projection, `GET /consents`, `/me` fields (`textSize`, `onboardingComplete`, `tenantStatus`, `enabledPacks`, `deletionRequest`), activation `packVersion` / age-band checks; migration 012; `tests/test_app_contract.py`.
