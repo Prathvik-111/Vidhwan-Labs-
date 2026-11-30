@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -120,6 +120,411 @@ function SectionHeading({ kicker, title, copy, light = false, centered = false }
   );
 }
 
+function DotMatrixBackground() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const background = canvas?.parentElement;
+    const context = canvas?.getContext("2d", { alpha: true });
+    if (!canvas || !background || !context) return undefined;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finePointer = window.matchMedia("(pointer: fine)");
+    const pointerTarget = { x: 0, y: 0, active: false };
+    const pointer = { x: 0, y: 0 };
+    let pointerWasActive = false;
+    const particles = [];
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    let animationFrame = 0;
+    let lastFrameTime = 0;
+    let animationTime = 0;
+    let isReducedMotion = reducedMotion.matches;
+    let isVisible = true;
+    let pointerListening = false;
+    let frameInterval = finePointer.matches ? 1000 / 60 : 1000 / 30;
+
+    const resize = () => {
+      const bounds = background.getBoundingClientRect();
+      width = bounds.width;
+      height = bounds.height;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const spacing = Math.max(25, Math.sqrt((width * height) / 1550));
+      const columns = Math.ceil(width / spacing) + 1;
+      const rows = Math.ceil(height / spacing) + 1;
+      particles.length = 0;
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          const index = row * columns + column;
+          const seed = Math.sin(index * 127.1 + row * 311.7) * 43758.5453;
+          const variation = seed - Math.floor(seed);
+          const seed2 = Math.cos(index * 269.5 + row * 183.3) * 28473.1093;
+          const variation2 = seed2 - Math.floor(seed2);
+
+          particles.push({
+            x: column * spacing,
+            y: row * spacing,
+            phaseX: variation * Math.PI * 2,
+            phaseY: variation2 * Math.PI * 2,
+            speedMult: 0.85 + variation * 0.3,
+            shade: Math.floor(variation * 3),
+            offsetX: 0,
+            offsetY: 0,
+          });
+        }
+      }
+
+      draw(animationTime, isReducedMotion);
+    };
+
+    const draw = (timestamp, staticFrame = false) => {
+      if (!context || !width || !height) return;
+      const time = staticFrame ? 0 : timestamp / 1000;
+      const easing = staticFrame ? 0 : 0.15;
+
+      if (pointerTarget.active && !staticFrame) {
+        if (!pointerWasActive) {
+          pointer.x = pointerTarget.x;
+          pointer.y = pointerTarget.y;
+          pointerWasActive = true;
+        } else {
+          pointer.x += (pointerTarget.x - pointer.x) * 0.22;
+          pointer.y += (pointerTarget.y - pointer.y) * 0.22;
+        }
+      } else {
+        pointerWasActive = false;
+      }
+
+      context.clearRect(0, 0, width, height);
+      const spacing = Math.max(25, Math.sqrt((width * height) / 1550));
+      context.beginPath();
+      for (let x = 0; x <= width; x += spacing) {
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+      }
+      for (let y = 0; y <= height; y += spacing) {
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+      }
+      context.strokeStyle = "rgba(126,161,185,0.055)";
+      context.lineWidth = 1;
+      context.stroke();
+
+      if (pointerTarget.active && !staticFrame) {
+        const glowRadius = 200;
+        const glow = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, glowRadius);
+        glow.addColorStop(0, "rgba(101,214,194,0.12)");
+        glow.addColorStop(0.45, "rgba(101,214,194,0.04)");
+        glow.addColorStop(1, "rgba(101,214,194,0)");
+        context.fillStyle = glow;
+        context.fillRect(pointer.x - glowRadius, pointer.y - glowRadius, glowRadius * 2, glowRadius * 2);
+      }
+
+      const palette = ["101,214,194", "126,171,199", "174,204,217"];
+      for (const particle of particles) {
+        const tX = time * 0.65 * particle.speedMult;
+        const tY = time * 0.55 * particle.speedMult;
+
+        const driftX = staticFrame ? 0 :
+          Math.sin(tX + particle.phaseX) * (2.2 + particle.shade * 0.6) +
+          Math.cos(particle.y * 0.015 + time * 0.45) * 1.2;
+
+        const driftY = staticFrame ? 0 :
+          Math.cos(tY + particle.phaseY) * (2.2 + particle.shade * 0.6) +
+          Math.sin(particle.x * 0.015 - time * 0.5) * 1.2;
+
+        let targetX = 0;
+        let targetY = 0;
+        let influence = 0;
+
+        if (pointerTarget.active && !staticFrame) {
+          const deltaX = pointer.x - particle.x;
+          const deltaY = pointer.y - particle.y;
+          const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+          const radius = 220;
+
+          if (distance < radius && distance > 0) {
+            const normDist = 1 - distance / radius;
+            influence = normDist * normDist;
+
+            const innerRadius = 110;
+            let radialForce = 0;
+            if (distance < innerRadius) {
+              const innerNorm = 1 - distance / innerRadius;
+              const ripple = Math.sin(distance * 0.045 - time * 3.0) * 2.0;
+              radialForce = (17.0 + ripple) * (innerNorm * innerNorm);
+            } else {
+              const outerNorm = Math.sin(((distance - innerRadius) / (radius - innerRadius)) * Math.PI);
+              radialForce = -9.0 * outerNorm;
+            }
+
+            const radialX = (deltaX / distance) * radialForce;
+            const radialY = (deltaY / distance) * radialForce;
+
+            const swirlStrength = Math.sin(normDist * Math.PI) * 9.5;
+            const swirlX = (-deltaY / distance) * swirlStrength;
+            const swirlY = (deltaX / distance) * swirlStrength;
+
+            targetX = radialX + swirlX;
+            targetY = radialY + swirlY;
+          }
+        }
+
+        if (staticFrame) {
+          particle.offsetX = 0;
+          particle.offsetY = 0;
+        } else {
+          particle.offsetX += (targetX - particle.offsetX) * easing;
+          particle.offsetY += (targetY - particle.offsetY) * easing;
+        }
+        const wave = staticFrame ? 0 : Math.sin(time * 0.8 + particle.phaseX) * 0.12;
+        const opacity = Math.min(0.85, 0.24 + particle.shade * 0.06 + wave + influence * 0.18);
+        const radius = 0.85 + particle.shade * 0.12 + influence * 0.32;
+        context.beginPath();
+        context.arc(
+          particle.x + driftX + particle.offsetX,
+          particle.y + driftY + particle.offsetY,
+          radius,
+          0,
+          Math.PI * 2,
+        );
+        context.fillStyle = `rgba(${palette[particle.shade]},${opacity})`;
+        context.fill();
+      }
+    };
+
+    const animate = (timestamp) => {
+      if (isReducedMotion || !isVisible) return;
+      if (timestamp - lastFrameTime >= frameInterval) {
+        animationTime += Math.min(timestamp - lastFrameTime || frameInterval, 50);
+        lastFrameTime = timestamp;
+        draw(animationTime);
+      }
+      animationFrame = window.requestAnimationFrame(animate);
+    };
+
+    const updatePointer = (event) => {
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      const bounds = background.getBoundingClientRect();
+      const inside = event.clientX >= bounds.left && event.clientX <= bounds.right
+        && event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+      pointerTarget.active = inside;
+      if (inside) {
+        pointerTarget.x = event.clientX - bounds.left;
+        pointerTarget.y = event.clientY - bounds.top;
+      }
+    };
+
+    const clearPointer = (event) => {
+      if (!event.relatedTarget) pointerTarget.active = false;
+    };
+    const setPointerListeners = () => {
+      const shouldListen = finePointer.matches && !isReducedMotion;
+      if (shouldListen === pointerListening) return;
+      pointerListening = shouldListen;
+      if (pointerListening) {
+        window.addEventListener("pointermove", updatePointer, { passive: true });
+        window.addEventListener("pointerout", clearPointer);
+      } else {
+        window.removeEventListener("pointermove", updatePointer);
+        window.removeEventListener("pointerout", clearPointer);
+        pointerTarget.active = false;
+      }
+    };
+    const updateMotionPreference = () => {
+      isReducedMotion = reducedMotion.matches;
+      setPointerListeners();
+      window.cancelAnimationFrame(animationFrame);
+      if (isReducedMotion || !isVisible) {
+        draw(animationTime, true);
+      } else {
+        animationFrame = window.requestAnimationFrame(animate);
+      }
+    };
+    const updatePointerPreference = () => {
+      frameInterval = finePointer.matches ? 1000 / 60 : 1000 / 30;
+      setPointerListeners();
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      window.cancelAnimationFrame(animationFrame);
+      if (isVisible && !isReducedMotion) {
+        animationFrame = window.requestAnimationFrame(animate);
+      } else {
+        draw(animationTime, true);
+      }
+    });
+    resizeObserver.observe(background);
+    visibilityObserver.observe(background);
+    reducedMotion.addEventListener("change", updateMotionPreference);
+    finePointer.addEventListener("change", updatePointerPreference);
+    setPointerListeners();
+    resize();
+    if (!isReducedMotion) animationFrame = window.requestAnimationFrame(animate);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      resizeObserver.disconnect();
+      visibilityObserver.disconnect();
+      window.removeEventListener("pointermove", updatePointer);
+      window.removeEventListener("pointerout", clearPointer);
+      reducedMotion.removeEventListener("change", updateMotionPreference);
+      finePointer.removeEventListener("change", updatePointerPreference);
+    };
+  }, []);
+
+  return (
+    <div className="dot-matrix-background" aria-hidden="true">
+      <canvas ref={canvasRef} className="dot-matrix-canvas" />
+    </div>
+  );
+}
+
+const binaryParticles = [
+  { left: "5%", top: "-10%", fromX: "-40px", fromY: "-30px", delay: "0s", digits: "0101" },
+  { left: "28%", top: "-15%", fromX: "10px", fromY: "-35px", delay: ".12s", digits: "1100" },
+  { left: "62%", top: "-12%", fromX: "-15px", fromY: "-32px", delay: ".2s", digits: "0010" },
+  { left: "92%", top: "8%", fromX: "35px", fromY: "-20px", delay: ".08s", digits: "1011" },
+  { left: "-4%", top: "42%", fromX: "-42px", fromY: "0px", delay: ".24s", digits: "0011" },
+  { left: "102%", top: "38%", fromX: "40px", fromY: "10px", delay: ".16s", digits: "1001" },
+  { left: "8%", top: "88%", fromX: "-25px", fromY: "30px", delay: ".3s", digits: "0110" },
+  { left: "35%", top: "105%", fromX: "5px", fromY: "35px", delay: ".38s", digits: "1010" },
+  { left: "70%", top: "98%", fromX: "20px", fromY: "32px", delay: ".26s", digits: "1101" },
+  { left: "94%", top: "78%", fromX: "35px", fromY: "22px", delay: ".34s", digits: "0100" },
+  { left: "48%", top: "-18%", fromX: "0px", fromY: "-40px", delay: ".15s", digits: "1110" },
+  { left: "82%", top: "-8%", fromX: "25px", fromY: "-25px", delay: ".22s", digits: "0001" },
+  { left: "-2%", top: "72%", fromX: "-35px", fromY: "20px", delay: ".28s", digits: "1010" },
+  { left: "18%", top: "102%", fromX: "-15px", fromY: "38px", delay: ".35s", digits: "0111" },
+];
+
+function BinaryTextReveal({
+  lines = ["THE FUTURE", "BELONGS TO THOSE", "WHO THINK BEYOND"],
+  highlights = ["THINK BEYOND"],
+}) {
+  const headingRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const [started, setStarted] = useState(Boolean(reducedMotion));
+  const [scrambleMap, setScrambleMap] = useState({});
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setStarted(true);
+      return undefined;
+    }
+
+    const heading = headingRef.current;
+    if (!heading || !("IntersectionObserver" in window)) {
+      setStarted(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setStarted(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.15 });
+
+    observer.observe(heading);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (!started || reducedMotion) return undefined;
+
+    const interval = setInterval(() => {
+      const nextMap = {};
+      lines.forEach((line, lineIndex) => {
+        Array.from(line).forEach((char, charIndex) => {
+          if (char !== " ") {
+            const key = `${lineIndex}-${charIndex}`;
+            nextMap[key] = Math.random() > 0.5 ? "1" : "0";
+          }
+        });
+      });
+      setScrambleMap(nextMap);
+    }, 75);
+
+    const timeout = setTimeout(() => {
+      clearInterval(interval);
+    }, 3600);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, [started, reducedMotion]);
+
+  const label = lines.join(" ");
+
+  return (
+    <div className="hero-headline-container">
+      <div className="hero-headline-glow" />
+      <h1 ref={headingRef} className={`hero-headline ${started ? "hero-headline-started" : ""}`} aria-label={label}>
+        <span className="hero-headline-lines" aria-hidden="true">
+          {lines.map((line, lineIndex) => (
+            <span className="hero-headline-line" key={line}>
+              {Array.from(line, (character, characterIndex) => {
+                if (character === " ") {
+                  return <span className="binary-glyph-space" key={`${lineIndex}-${characterIndex}`}>&nbsp;</span>;
+                }
+                const isHighlighted = highlights.some((word) => {
+                  const start = line.indexOf(word);
+                  return start >= 0 && characterIndex >= start && characterIndex < start + word.length;
+                });
+                const key = `${lineIndex}-${characterIndex}`;
+                const binaryStart = 0.2 + lineIndex * 0.65 + characterIndex * 0.032;
+                const revealStart = 1.25 + lineIndex * 0.75 + characterIndex * 0.055;
+                const activeBinaryDigit = scrambleMap[key] || (characterIndex % 2 === 0 ? "1" : "0");
+
+                return (
+                  <span
+                    className="binary-glyph"
+                    key={key}
+                    style={{
+                      "--binary-delay": `${binaryStart}s`,
+                      "--binary-duration": `${revealStart - binaryStart + 0.35}s`,
+                      "--reveal-delay": `${revealStart}s`,
+                    }}
+                  >
+                    <span className={`binary-glyph-final ${isHighlighted ? "hero-headline-highlight" : ""}`}>{character}</span>
+                    <span className="binary-glyph-code">{activeBinaryDigit}</span>
+                  </span>
+                );
+              })}
+            </span>
+          ))}
+        </span>
+        <span className="binary-particles" aria-hidden="true">
+          {binaryParticles.map((particle, index) => (
+            <span
+              className="binary-particle"
+              key={index}
+              style={{
+                left: particle.left,
+                top: particle.top,
+                "--from-x": particle.fromX,
+                "--from-y": particle.fromY,
+                "--particle-delay": particle.delay,
+              }}
+            >
+              {particle.digits}
+            </span>
+          ))}
+        </span>
+      </h1>
+    </div>
+  );
+}
+
 function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -214,11 +619,11 @@ function Hero() {
       event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
       event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
     }}>
-      <div className="hero-grid-pattern" />
+      <DotMatrixBackground />
       <div className="hero-inner">
         <motion.div className="hero-content" {...reveal}>
           <div className="hero-label"><span className="status-pulse" /> INNOVATION, WITH INTENTION</div>
-          <h1>The Future Belongs<br />to Those Who <span>Think Beyond.</span></h1>
+          <BinaryTextReveal />
           <p>We bring together technology, innovation and human potential to create meaningful impact.</p>
           <div className="hero-actions">
             <Button href="#pillars">Explore what we do</Button>
@@ -299,6 +704,7 @@ function Labs() {
   ];
   return (
     <section className="labs-section section-pad" id="labs">
+      <DotMatrixBackground />
       <div className="labs-orb orb-large" /><div className="labs-orb orb-small" />
       <div className="labs-layout">
         <motion.div className="labs-copy" {...reveal}>
@@ -649,7 +1055,7 @@ function CorporatePage({ id, kicker, title, children }) {
   return (
     <main className="corporate-route">
       <section className="route-hero">
-        <div className="route-hero-grid" />
+        <DotMatrixBackground />
         <p className="eyebrow eyebrow-dark"><span className="eyebrow-dot" /> {kicker}</p>
         <h1>{title}</h1>
         <div className="route-hero-orbit" aria-hidden="true"><span /><span /><span /></div>
