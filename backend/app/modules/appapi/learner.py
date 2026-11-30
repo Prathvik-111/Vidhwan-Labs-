@@ -93,7 +93,7 @@ async def app_progress(packId: Code, ctx: Ctx = Depends(get_ctx)):
         mastery = await mastery_for(conn, prof["id"])
         stats = await activity_stats(conn, prof["id"])
         attempts = await conn.fetch(
-            "SELECT t.code, a.difficulty, a.is_correct, a.created_at FROM attempts a JOIN taxonomy_nodes t ON t.id=a.node_id "
+            "SELECT t.code, a.difficulty, a.is_correct, a.score, a.created_at FROM attempts a JOIN taxonomy_nodes t ON t.id=a.node_id "
             "WHERE a.learner_pack_profile_id=$1 ORDER BY a.created_at", prof["id"])
         sessions = await conn.fetch(
             "SELECT s.id, s.type, s.status, t.code, s.started_at FROM activity_sessions s LEFT JOIN taxonomy_nodes t "
@@ -107,7 +107,7 @@ async def app_progress(packId: Code, ctx: Ctx = Depends(get_ctx)):
         by_node: dict[str, list[AttemptRow]] = {}
         for a in attempts:
             if a["created_at"] <= until:
-                by_node.setdefault(a["code"], []).append(AttemptRow(a["difficulty"], a["is_correct"], a["created_at"]))
+                by_node.setdefault(a["code"], []).append(AttemptRow(a["difficulty"], a["is_correct"], a["created_at"], a["score"]))
         snap = {}
         for code, rows in by_node.items():
             value, confidence = compute_mastery(rows, m.scoring.mastery, until)

@@ -12,7 +12,7 @@ from app.modules.learning.code_content import validate_code_problems  # noqa: E4
 from app.modules.packs.app_format import (content_availability, read_app_pack, to_backend_manifest,  # noqa: E402
                                          to_backend_questions)
 from app.modules.packs.manifest import PackValidationError, validate_pack  # noqa: E402
-from app.modules.packs.service import publish  # noqa: E402
+from app.modules.packs.service import backfill_app_content, publish  # noqa: E402
 
 
 def read_pack(folder: pathlib.Path):
@@ -26,7 +26,7 @@ def read_pack(folder: pathlib.Path):
 
 
 async def main(folder: str, dry: bool) -> int:
-    app_manifest = availability = None
+    app_manifest = availability = content = None
     if (pathlib.Path(folder) / "manifest.json").exists():   # coach app format (canonical)
         app_manifest, content = read_app_pack(folder)
         manifest, questions, raw_coding_problems = to_backend_manifest(app_manifest), to_backend_questions(content), []
@@ -51,8 +51,15 @@ async def main(folder: str, dry: bool) -> int:
     await db.init_pool()
     try:
         async with db.tx(role="system") as conn:
-            print("published:", await publish(conn, vp, None, coding_problems, app_manifest, availability))
+            print("published:", await publish(conn, vp, None, coding_problems, app_manifest, availability, content))
     except AppError as e:
+        if content is not None and e.code == "CONFLICT":
+            async with db.tx(role="system") as conn:
+                if await backfill_app_content(conn, vp.manifest.pack_id, vp.manifest.version, content):
+                    print(f"published: {vp.manifest.pack_id} {vp.manifest.version} already existed; stored its content (one-time upgrade)")
+                    return 0
+            print(f"published: {vp.manifest.pack_id} {vp.manifest.version} already present")
+            return 0
         print("NOT PUBLISHED:", e.message)
         return 1
     finally:

@@ -9,12 +9,12 @@ from .mastery import AttemptRow, compute_mastery, dec
 async def recompute_mastery(conn, tenant_id, profile_id, node_ids: list, cfg: MasteryCfg) -> dict:
     now = datetime.now(timezone.utc)
     rows = await conn.fetch(
-        "SELECT node_id, difficulty, is_correct, created_at FROM attempts "
+        "SELECT node_id, difficulty, is_correct, score, created_at FROM attempts "
         "WHERE learner_pack_profile_id=$1 AND node_id = ANY($2) ORDER BY created_at DESC", profile_id, node_ids)
     by_node: dict = defaultdict(list)
     for r in rows:
         if len(by_node[r["node_id"]]) < 200:        # bounded window keeps this fast for heavy users
-            by_node[r["node_id"]].append(AttemptRow(r["difficulty"], r["is_correct"], r["created_at"]))
+            by_node[r["node_id"]].append(AttemptRow(r["difficulty"], r["is_correct"], r["created_at"], r["score"]))
     out, batch = {}, []
     for nid in node_ids:
         value, conf = compute_mastery(by_node[nid], cfg, now)

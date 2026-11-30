@@ -12,17 +12,18 @@ class AttemptRow:
     difficulty: int
     is_correct: bool
     created_at: datetime
+    score: float | None = None       # partial credit 0..1 (code pass rate, rubric); None => is_correct
 
 
 def compute_mastery(attempts: list[AttemptRow], cfg: MasteryCfg, now: datetime) -> tuple[float, str]:
-    """mastery = sum(correct * difficulty_w * recency_w) / sum(difficulty_w * recency_w), recency halves every N days."""
+    """mastery = sum(credit * difficulty_w * recency_w) / sum(difficulty_w * recency_w), recency halves every N days."""
     num = den = 0.0
     for a in attempts:
         age_days = max(0.0, (now - a.created_at).total_seconds() / 86400)
         w = cfg.difficulty_weights.get(a.difficulty, 1.0) * 0.5 ** (age_days / cfg.half_life_days)
         den += w
-        if a.is_correct:
-            num += w
+        credit = (1.0 if a.is_correct else 0.0) if a.score is None else min(1.0, max(0.0, float(a.score)))
+        num += w * credit
     value = round(100.0 * num / den, 2) if den else 0.0
     n = len(attempts)
     confidence = "low" if n < cfg.min_attempts else ("high" if n >= cfg.high_attempts else "medium")

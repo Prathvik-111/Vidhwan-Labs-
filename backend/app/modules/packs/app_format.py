@@ -157,4 +157,6 @@ def read_app_pack(directory: str | pathlib.Path) -> tuple[dict, dict]:
     d = pathlib.Path(directory)
     manifest = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
     content = json.loads((d / "content.json").read_text(encoding="utf-8")) if (d / "content.json").exists() else {}
+    if (d / "prompts.json").exists():          # AI system prompts travel (encrypted) with the content
+        content["prompts"] = json.loads((d / "prompts.json").read_text(encoding="utf-8"))
     return manifest, content

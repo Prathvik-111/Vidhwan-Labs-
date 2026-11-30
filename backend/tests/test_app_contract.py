@@ -9,7 +9,7 @@ from app.core.errors import AppError
 from app.modules.packs.app_format import (content_availability, read_app_pack, to_backend_manifest,
                                           to_backend_questions)
 from app.modules.packs.manifest import validate_pack
-from app.modules.packs.service import publish
+from app.modules.packs.service import backfill_app_content, publish
 
 from .conftest import API, enable_pack, make_user, owner_sql
 
@@ -21,9 +21,11 @@ async def _publish_app_pack(name: str):
     vp = validate_pack(to_backend_manifest(manifest), to_backend_questions(content))
     try:
         async with db.tx(role="system") as conn:
-            await publish(conn, vp, None, None, manifest, content_availability(content))
+            await publish(conn, vp, None, None, manifest, content_availability(content), content)
     except AppError as e:          # already published by an earlier run (versions are immutable)
         assert e.code == "CONFLICT"
+        async with db.tx(role="system") as conn:
+            await backfill_app_content(conn, manifest["pack_id"], manifest["version"], content)
 
 
 @pytest.fixture(scope="session")
@@ -216,3 +218,74 @@ def test_planner_puts_rescheduled_and_weak_topics_first():
     p = generate_plan(manifest, mastery, 60, [carried], available)
     assert p["items"][0]["nodeCode"] == carried and p["items"][0]["reason"]["code"] == "rescheduled"
     assert p["items"][1]["nodeCode"] == weak and p["items"][1]["reason"] == {"code": "weak_topic", "node": weak, "mastery": 20}
+
+
+def _start_assessment(client, u):
+    m = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]
+    r = client.post(f"{API}/assessments", headers=u.h(idem=True),
+                    json={"packId": "placement", "templateId": m["assessment"]["templateId"], "clientTimezone": "Asia/Kolkata"})
+    assert r.status_code == 201, r.text
+    return r.json()["data"]
+
+
+def _answers():
+    _, content = read_app_pack(APP_PACKS / "placement")
+    return {q["id"]: q for q in content["questions"]}
+
+
+def test_assessment_round_trip_scores_with_the_answer_key(client, app_packs):
+    u = _active_learner(client)
+    a = _start_assessment(client, u)
+    assert a["status"] == "in_progress" and a["expiresAt"] and a["items"] and a["lastSequence"] == 0
+    assert all("answer" not in item and "explanation" not in item for item in a["items"])        # no key leaks
+    assert client.post(f"{API}/assessments", headers=u.h(idem=True), json={
+        "packId": "placement", "templateId": a["templateId"], "clientTimezone": "UTC"}).json()["error"]["details"]["reason"] == "active_attempt"
+    key = _answers()
+    first = a["items"][0]
+    r = client.patch(f"{API}/assessments/{a['id']}/answers/{first['itemId']}", headers=u.h(), json={"answer": "zz", "clientSequence": 1})
+    assert r.status_code == 422
+    r = client.post(f"{API}/assessments/{a['id']}/submit", headers=u.h(idem=True))
+    assert r.status_code == 422 and r.json()["error"]["details"]["unansweredItemIds"]
+    seq = 0
+    for i, item in enumerate(a["items"]):
+        q = key[item["itemId"]]
+        wrong = next(o["id"] for o in q["options"] if o["id"] != q["answer"])
+        seq += 1
+        r = client.patch(f"{API}/assessments/{a['id']}/answers/{item['itemId']}", headers=u.h(),
+                         json={"answer": q["answer"] if i % 2 == 0 else wrong, "clientSequence": seq})
+        assert r.status_code == 200, r.text
+    stale = client.patch(f"{API}/assessments/{a['id']}/answers/{first['itemId']}", headers=u.h(), json={"answer": "a", "clientSequence": 1})
+    assert stale.status_code == 409 and stale.json()["error"]["details"]["lastSequence"] == seq
+    again = client.get(f"{API}/assessments/{a['id']}", headers=u.h()).json()["data"]
+    assert again["lastSequence"] == seq and len(again["answers"]) == len(a["items"])
+    r = client.post(f"{API}/assessments/{a['id']}/submit", headers=u.h(idem=True))
+    assert r.status_code == 200, r.text
+    rep = r.json()["data"]["report"]
+    n = len(a["items"])
+    assert rep["overall"] == {"correct": (n + 1) // 2, "total": n, "percent": round((n + 1) // 2 / n * 100)}
+    assert rep["scoredBy"] == "answer_key" and rep["comparison"] is None
+    assert client.post(f"{API}/assessments/{a['id']}/submit", headers=u.h(idem=True)).status_code == 409   # closed, scored once
+    listed = client.get(f"{API}/assessments", params={"packId": "placement"}, headers=u.h()).json()
+    assert listed["data"][0]["overallPercent"] == rep["overall"]["percent"]
+    assert listed["meta"]["retake"]["attemptsUsed"] == 1 and listed["meta"]["retake"]["availableAt"]
+    progress = client.get(f"{API}/learners/me/progress", params={"packId": "placement"}, headers=u.h()).json()["data"]
+    assert progress["mastery"] and progress["readiness"]["score"] > 0                     # responses reached mastery
+    r = client.post(f"{API}/assessments", headers=u.h(idem=True), json={"packId": "placement", "templateId": a["templateId"], "clientTimezone": "UTC"})
+    assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "retake_too_soon"
+
+
+def test_expired_assessment_is_scored_with_what_was_saved(client, app_packs):
+    u = _active_learner(client)
+    a = _start_assessment(client, u)
+    owner_sql("UPDATE assessments SET expires_at=now()-interval '1 minute' WHERE id=$1", uuid.UUID(a["id"]))
+    d = client.get(f"{API}/assessments/{a['id']}", headers=u.h()).json()["data"]
+    assert d["status"] == "expired" and d["report"]["closedBy"] == "time_limit" and d["report"]["overall"]["correct"] == 0
+    r = client.patch(f"{API}/assessments/{a['id']}/answers/{a['items'][0]['itemId']}", headers=u.h(), json={"answer": "a", "clientSequence": 1})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "ASSESSMENT_CLOSED"
+
+
+def test_someone_elses_assessment_is_not_found(client, app_packs):
+    a_user, b_user = _active_learner(client), _active_learner(client)
+    a = _start_assessment(client, a_user)
+    assert client.get(f"{API}/assessments/{a['id']}", headers=b_user.h()).status_code == 404
+    assert client.get(f"{API}/assessments", params={"packId": "placement"}, headers=b_user.h()).json()["data"] == []

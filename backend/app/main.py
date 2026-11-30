@@ -5,29 +5,30 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import PlainTextResponse
-from .core.metrics import render as render_metrics
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .core import db, mailer
 from .core.config import get_settings
 from .core.envelope import error_response
 from .core.errors import AppError
+from .core.metrics import render as render_metrics
 from .core.middleware import RequestContextMiddleware
+from .modules.appapi.assessments import router as app_assessments_router
+from .modules.appapi.learner import router as app_learner_router
 from .modules.auth.router import router as auth_router
-from .modules.gateway.router import router as gateway_router
 from .modules.gateway.conversations import router as conversations_router
-from .modules.tenants.coach import router as coach_router
-from .modules.tenants.public import router as public_router
-from .modules.learning.assessments import router as assessments_router
+from .modules.gateway.router import router as gateway_router
 from .modules.learning.activities import router as activities_router
+from .modules.learning.assessments import router as assessments_router
 from .modules.learning.code import router as code_router
 from .modules.learning.plans import router as plans_router
 from .modules.learning.progress import router as progress_router
 from .modules.packs.router import router as packs_router
+from .modules.tenants.coach import router as coach_router
+from .modules.tenants.public import router as public_router
 from .modules.tenants.router import router as tenants_router
 from .modules.users.router import router as users_router
-from .modules.appapi.learner import router as app_learner_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -71,7 +72,7 @@ def create_app() -> FastAPI:
 
     api = APIRouter(prefix="/api/v1")
     # app_learner_router first: where the app contract and older routes share a path, the contract wins (ADR 12)
-    for r in (app_learner_router, auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
+    for r in (app_learner_router, app_assessments_router, auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
               code_router, conversations_router, plans_router, progress_router, gateway_router):
         api.include_router(r)
     app.include_router(api)

@@ -25,7 +25,8 @@ async def get_manifest(conn, pack_version_id: UUID) -> Manifest:
 
 
 async def publish(conn, vp: ValidatedPack, actor_id, code_problems: list[CodeProblem] | None = None,
-                  app_manifest: dict | None = None, app_availability: list[str] | None = None) -> dict:
+                  app_manifest: dict | None = None, app_availability: list[str] | None = None,
+                  app_content: dict | None = None) -> dict:
     """One transaction: version row + taxonomy + questions. All-or-nothing; version is then immutable.
     `app_manifest` is the coach app's original pack manifest (app_format.py), stored for its projection."""
     m = vp.manifest
@@ -33,9 +34,9 @@ async def publish(conn, vp: ValidatedPack, actor_id, code_problems: list[CodePro
     try:
         await conn.execute(
             "INSERT INTO pack_versions(id,pack_id,version,manifest_json,manifest_hash,status,schema_version,published_at,"
-            "app_manifest_json,app_content_availability) VALUES($1,$2,$3,$4,$5,'published',$6,$7,$8,$9)",
+            "app_manifest_json,app_content_availability,app_content_encrypted) VALUES($1,$2,$3,$4,$5,'published',$6,$7,$8,$9,$10)",
             pv_id, m.pack_id, m.version, vp.manifest_json, vp.manifest_hash, m.schema_version, datetime.now(timezone.utc),
-            app_manifest, app_availability or [])
+            app_manifest, app_availability or [], encrypt_json(app_content) if app_content is not None else None)
     except asyncpg.UniqueViolationError:
         raise err("CONFLICT", f"{m.pack_id} {m.version} is already published. Published versions are immutable; bump the version.")
     ids = {f.node.code: uuid.uuid4() for f in vp.nodes}
@@ -85,3 +86,12 @@ def validate_profile_fields(defs: list[ProfileField], values: dict) -> dict[str,
         elif d.type == "enum" and v not in d.options:
             errs[f"fields.{d.key}"] = "must be one of " + ", ".join(d.options)
     return errs
+
+
+async def backfill_app_content(conn, pack_id: str, version: str, content: dict) -> bool:
+    """Versions published before migration 013 have no stored content: fill it in once (the guard trigger
+    allows NULL -> value only). Returns True when a row was updated."""
+    return await conn.fetchval(
+        "UPDATE pack_versions SET app_content_encrypted=$3 WHERE pack_id=$1 AND version=$2 "
+        "AND app_content_encrypted IS NULL AND app_manifest_json IS NOT NULL RETURNING true",
+        pack_id, version, encrypt_json(content)) or False
