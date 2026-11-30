@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { useTranslation } from "react-i18next";
 import "./i18n.js";
 import "./coach.css";
+import "./theme.css";
 import { SessionProvider, useSession } from "./state/session.jsx";
 import { AppShell } from "./components/AppShell.jsx";
 import { NotFoundView, RequireAuth, RequireLearner, RequirePermission, useHomePath } from "./components/Guards.jsx";
@@ -48,6 +49,7 @@ export default function CoachApp() {
   return (
     <SessionProvider>
       <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <div className="vc-app">
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/code" element={<CodeLoginPage />} />
@@ -80,6 +82,7 @@ export default function CoachApp() {
         </Route>
         <Route path="*" element={<Navigate to="/app" replace />} />
       </Routes>
+      </div>
     </SessionProvider>
   );
 }

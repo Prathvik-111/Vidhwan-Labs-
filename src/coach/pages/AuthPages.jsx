@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BrainCircuit, Check, Eye, EyeOff, Inbox, MailCheck } from "lucide-react";
+import { ArrowRight, BrainCircuit, CalendarCheck, ChartNoAxesColumn, Check, Eye, EyeOff, Inbox, MailCheck, MessageSquareText, Sparkles } from "lucide-react";
 import { useSession } from "../state/session.jsx";
 import { api, usingMockApi } from "../../services/apiClient.js";
 import { passwordStrength, validateEmail, validatePassword, normalizeEmail } from "../../shared/validation.js";
@@ -14,11 +14,29 @@ const DEMO_ACCOUNTS = [
 ];
 
 function AuthLayout({ children }) {
+  const { t } = useTranslation();
   return (
     <main className="auth-page">
-      <a className="auth-brand" href={import.meta.env.VITE_CORPORATE_URL || "/"}><span>vidhwan.</span><small>TECHNO SOLUTION</small></a>
-      <div className="auth-card">{children}</div>
-      <div className="auth-art" aria-hidden="true"><div className="auth-orbit orbit-a" /><div className="auth-orbit orbit-b" /><div className="auth-assistant"><BrainCircuit size={38} /><span>Ready to learn</span></div></div>
+      <div className="auth-pane">
+        <a className="auth-brand" href={import.meta.env.VITE_CORPORATE_URL || "/"}><span>vidhwan.</span><small>{t("auth.brandTag")}</small></a>
+        <div className="auth-card">{children}</div>
+        <p className="auth-legal"><Link to="/legal/terms">{t("auth.terms")}</Link> · <Link to="/legal/privacy">{t("auth.privacy")}</Link></p>
+      </div>
+      <aside className="auth-art" aria-hidden="true">
+        <span className="auth-art-badge"><Sparkles size={14} /> {t("auth.artBadge")}</span>
+        <h2>{t("auth.artTitleA")} <em>{t("auth.artTitleB")}</em></h2>
+        <div className="auth-chat">
+          <div className="auth-chat-head"><span><BrainCircuit size={18} /></span><div><strong>{t("auth.artCoach")}</strong><small>{t("auth.artCoachStatus")}</small></div></div>
+          <p className="auth-bubble auth-bubble-ai">{t("auth.artMsg1")}</p>
+          <p className="auth-bubble auth-bubble-me">{t("auth.artMsg2")}</p>
+          <p className="auth-bubble auth-bubble-ai">{t("auth.artMsg3")}</p>
+        </div>
+        <ul className="auth-features">
+          <li><CalendarCheck size={20} /><strong>{t("auth.artF1")}</strong>{t("auth.artF1Body")}</li>
+          <li><MessageSquareText size={20} /><strong>{t("auth.artF2")}</strong>{t("auth.artF2Body")}</li>
+          <li><ChartNoAxesColumn size={20} /><strong>{t("auth.artF3")}</strong>{t("auth.artF3Body")}</li>
+        </ul>
+      </aside>
     </main>
   );
 }
