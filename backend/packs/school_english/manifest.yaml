@@ -1,0 +1,37 @@
+schema_version: 1
+pack_id: school_english
+version: "1.0"
+display_name: School English
+audience: school
+safety_profile: minor_safe
+languages: [en, hi]
+goal_types: [read_better, speak_better]
+activities: [quiz, lesson]
+labels:
+  score_name: English Progress
+  coach_name: English Teacher
+theme: {primary: "#31557A", accent: "#F2A541"}
+taxonomy:
+  - code: reading
+    name: {en: Reading, hi: पढ़ना}
+    children:
+      - {code: comprehension, name: {en: Comprehension, hi: समझ}, activity: lesson}
+  - code: grammar
+    name: {en: Grammar, hi: व्याकरण}
+    children:
+      - {code: tenses, name: {en: Tenses, hi: काल}, activity: quiz}
+translations:
+  hi:
+    score_name: अंग्रेज़ी प्रगति
+    coach_name: अंग्रेज़ी शिक्षक
+scoring:
+  method: weighted_readiness
+  weights: {reading: 0.5, grammar: 0.5}
+  mastery: {half_life_days: 14, min_attempts: 5, high_attempts: 15}
+  bands: {strong: 70, weak: 50}
+plan_templates:
+  - {id: daily_30, minutes: 30}
+  - {id: daily_60, minutes: 60}
+assessment_templates:
+  baseline: {questions: 4}
+consent_requirements: [learner, guardian]

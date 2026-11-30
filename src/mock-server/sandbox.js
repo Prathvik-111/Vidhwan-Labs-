@@ -47,7 +47,7 @@ export function projectJob(job, problem) {
     else if (elapsed >= QUEUE_MS + RUN_MS) job.status = job.outcome.status;
     else if (elapsed >= QUEUE_MS) job.status = "running";
   }
-  const base = { id: job.id, kind: job.kind, status: job.status, language: job.language, createdAt: job.createdAt, limits: { timeSeconds: 2, memoryMb: 256, network: false }, simulated: true };
+  const base = { id: job.id, kind: job.kind, status: job.status, language: job.language, createdAt: job.createdAt, limits: { timeSeconds: 2, memoryLimitKb: 128000, network: false }, simulated: true };
   if (job.status === "passed" || job.status === "failed") {
     if (job.kind === "run") {
       base.result = { sampleResults: problem.examples.map((example, index) => ({ input: example.input, expected: example.output, passed: index < job.outcome.passed })) };

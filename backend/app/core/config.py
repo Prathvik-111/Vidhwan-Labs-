@@ -1,0 +1,155 @@
+"""Settings come from environment variables only (see .env.example). Fail fast on weak secrets."""
+from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlsplit
+
+from cryptography.fernet import Fernet
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    env: str = "development"
+    database_url: str
+    db_pool_min: int = 2
+    db_pool_max: int = 10
+    db_statement_cache_size: int = 100  # set 0 behind pgbouncer / Supabase transaction pooler
+
+    jwt_secret: str = Field(min_length=32)
+    pseudonym_key: str = Field(min_length=16)
+    data_encryption_key: str
+    access_ttl_minutes: int = 15
+    refresh_ttl_days: int = 14
+    cookie_secure: bool = True
+    cors_origins: str = ""
+    supported_locales: str = "en,hi,kn"
+    rl_signup_per_hour: int = 10
+    rl_login_ip_per_5min: int = 30
+    rl_login_acct_per_15min: int = 8
+
+    ai_provider: Literal["none", "openai_compat"] = "none"
+    ai_base_url: str = ""
+    ai_api_key: str = ""
+    ai_model_economy: str = ""
+    ai_model_strong: str = ""
+    ai_cost_per_1k_input: float = 0.0001
+    ai_cost_per_1k_output: float = 0.0004
+    ai_cache_ttl_seconds: int = Field(default=30 * 24 * 60 * 60, ge=60, le=365 * 24 * 60 * 60)
+
+    judge0_base_url: str = ""
+    judge0_api_key: str = ""
+    judge0_language_ids: dict[str, int] = {"python": 71, "java": 62}
+    judge0_parallel_tests: int = Field(default=4, ge=1, le=16)
+    judge0_cpu_time_limit_seconds: float = Field(default=2.0, gt=0, le=10)
+    judge0_memory_limit_kb: int = Field(default=128000, ge=8000, le=512000)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+    password_reset_ttl_minutes: int = 30
+    upload_dir: str = "uploads"
+    object_storage_backend: str = "local"  # local | s3
+    s3_endpoint_url: str = ""
+    s3_region: str = "ap-south-1"
+    s3_bucket: str = ""
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=3600)
+    clamav_host: str = ""
+    clamav_port: int = 3310
+    virus_scan_endpoint: str = ""
+    corporate_database_url: str = ""
+    metrics_enabled: bool = True
+
+    @model_validator(mode="after")
+    def _prod_checks(self):
+        if self.env == "production" and not self.cookie_secure:
+            raise ValueError("COOKIE_SECURE must be true in production")
+        if self.env == "production":
+            required = {
+                "JWT_SECRET": self.jwt_secret,
+                "PSEUDONYM_KEY": self.pseudonym_key,
+                "DATA_ENCRYPTION_KEY": self.data_encryption_key,
+                "DATABASE_URL": self.database_url,
+            }
+            missing = [name for name, value in required.items() if not value]
+            if missing:
+                raise ValueError("Missing production settings: " + ", ".join(missing))
+            secrets = {
+                "JWT_SECRET": self.jwt_secret,
+                "PSEUDONYM_KEY": self.pseudonym_key,
+                "DATA_ENCRYPTION_KEY": self.data_encryption_key,
+                "AI_API_KEY": self.ai_api_key,
+                "S3_ACCESS_KEY": self.s3_access_key,
+                "S3_SECRET_KEY": self.s3_secret_key,
+                "JUDGE0_API_KEY": self.judge0_api_key,
+                "SMTP_PASSWORD": self.smtp_password,
+            }
+            placeholders = ("replace-with", "change-me", "your-secret")
+            weak = [
+                name for name, value in secrets.items()
+                if value and value.strip().lower().startswith(placeholders)
+            ]
+            if weak:
+                raise ValueError("Replace placeholder production secrets: " + ", ".join(weak))
+            configured_secrets = [value for value in secrets.values() if value]
+            if len(set(configured_secrets)) != len(configured_secrets):
+                raise ValueError("JWT_SECRET, PSEUDONYM_KEY and DATA_ENCRYPTION_KEY must be different")
+            try:
+                for key in self.data_encryption_key.split(","):
+                    Fernet(key.strip().encode())
+            except (TypeError, ValueError) as exc:
+                raise ValueError("DATA_ENCRYPTION_KEY must contain valid Fernet keys") from exc
+            if self.object_storage_backend != "s3":
+                raise ValueError("OBJECT_STORAGE_BACKEND=s3 is required in production")
+            if not self.judge0_base_url:
+                raise ValueError("JUDGE0_BASE_URL is required in production")
+            if not self.smtp_host:
+                raise ValueError("SMTP_HOST is required in production")
+            if not self.corporate_database_url:
+                raise ValueError("CORPORATE_DATABASE_URL is required in production")
+            if not self.cors_list:
+                raise ValueError("CORS_ORIGINS must contain the production frontend origin(s)")
+            for origin in self.cors_list:
+                parsed_origin = urlsplit(origin)
+                if (
+                    parsed_origin.scheme != "https"
+                    or not parsed_origin.netloc
+                    or "*" in parsed_origin.netloc
+                    or parsed_origin.path
+                    or parsed_origin.query
+                    or parsed_origin.fragment
+                ):
+                    raise ValueError("CORS_ORIGINS must contain HTTPS origins without paths")
+            if not self.clamav_host and not self.virus_scan_endpoint:
+                raise ValueError("CLAMAV_HOST or VIRUS_SCAN_ENDPOINT is required in production")
+            if self.object_storage_backend == "s3" and not all((self.s3_bucket, self.s3_access_key, self.s3_secret_key)):
+                raise ValueError("S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY are required for S3 storage")
+            if self.smtp_host and not self.smtp_from:
+                raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
+            if self.ai_provider != "openai_compat":
+                raise ValueError("AI_PROVIDER=openai_compat is required in production")
+            if not all((self.ai_base_url, self.ai_api_key, self.ai_model_economy)):
+                raise ValueError("AI_BASE_URL, AI_API_KEY and AI_MODEL_ECONOMY are required in production")
+            if not self.ai_base_url.startswith("https://"):
+                raise ValueError("AI_BASE_URL must use HTTPS in production")
+            if self.judge0_base_url and not self.judge0_base_url.startswith(("http://", "https://")):
+                raise ValueError("JUDGE0_BASE_URL must be an HTTP(S) URL")
+        return self
+
+    @property
+    def locales(self) -> list[str]:
+        return [x.strip() for x in self.supported_locales.split(",") if x.strip()]
+
+    @property
+    def cors_list(self) -> list[str]:
+        return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

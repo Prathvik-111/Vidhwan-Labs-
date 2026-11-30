@@ -1,0 +1,6 @@
+[
+  {"node":"email","difficulty":1,"language":"en","prompt":"Which opening is appropriate for a formal email?","options":["Dear Mr. Shah,","Hey dude,","Yo!"],"answer":0},
+  {"node":"presentation","difficulty":1,"language":"en","prompt":"What is useful at the start of a presentation?","options":["A clear agenda","The closing thank you","No introduction"],"answer":0},
+  {"node":"fluency","difficulty":2,"language":"en","prompt":"Which response best asks for clarification?","options":["Could you explain that again?","I understood everything.","No comment."],"answer":0},
+  {"node":"grammar","difficulty":1,"language":"en","prompt":"Choose the grammatically correct sentence.","options":["She writes clearly.","She write clearly.","She written clearly."],"answer":0}
+]

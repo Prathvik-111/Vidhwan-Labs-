@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Check, CircleX, Lightbulb, Mic, Send, Square, LifeBuoy } from "lucide-react";
-import { api } from "../../services/apiClient.js";
+import { api, usingMockApi } from "../../services/apiClient.js";
 import { trackProductEvent } from "../../services/observability.js";
 import { byteLength, POLICY_BOUNDS, uuid } from "../../shared/validation.js";
 import { useSession, useUnsavedDraft } from "../state/session.jsx";
@@ -188,7 +188,7 @@ function CodeView({ session, setSession }) {
     if (!job || ["passed", "failed", "timed_out", "cancelled", "unavailable"].includes(job.status)) return undefined;
     const timer = setTimeout(async () => {
       try { setJob((await api.get(`code-jobs/${job.id}`)).data); } catch (caught) { setError(caught); }
-    }, 500);
+    }, 1000);
     return () => clearTimeout(timer);
   }, [job]);
 
@@ -238,11 +238,11 @@ function CodeView({ session, setSession }) {
   return (
     <div className="generic-platform">
       <ActivityHeader session={session} />
-      <Notice>{t("code.simulatedNotice")}</Notice>
+      <Notice>{t(usingMockApi ? "code.demoNotice" : "code.runnerNotice")}</Notice>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <div className="coding-workspace vc-coding">
         <div className="coding-description">
-          <div className="coding-status"><span>{t(`code.difficulty.${problem.difficulty}`)}</span><em>{t("code.hiddenTests", { count: problem.hiddenTestCount })}</em></div>
+          <div className="coding-status"><span>{t(`code.difficulty.${problem.difficulty}`)}</span><em>{t("code.testCount", { count: problem.testCount })}</em></div>
           <h2>{problem.title}</h2>
           <p>{problem.statement}</p>
           {problem.examples.map((example, index) => <div className="example-card" key={index}><span>{t("code.example", { n: index + 1 })}</span><code>{example.input}<br />→ {example.output}</code></div>)}
@@ -252,7 +252,7 @@ function CodeView({ session, setSession }) {
             {session.hints.map((text, index) => <p key={index} className="coding-hint"><strong>{t(`code.hintLevel.${index + 1}`)}:</strong> {text}</p>)}
             {session.hintsUsed < session.maxHintLevel && <Button variant="secondary" pending={pending === "hint"} onClick={() => hint(session.hintsUsed + 1)}>{t("code.getHint", { level: t(`code.hintLevel.${session.hintsUsed + 1}`) })}</Button>}
             {session.hintsUsed >= session.maxHintLevel && !session.solution && <Button variant="ghost" onClick={() => setSolutionConfirm(true)}>{t("code.showSolution")}</Button>}
-            {session.solution && <pre className="vc-solution" aria-label={t("code.solution")}><code>{session.solution.python}</code></pre>}
+            {session.solution && <pre className="vc-solution" aria-label={t("code.solution")}><code>{session.solution[language]}</code></pre>}
             <UsageMeter packId={session.packId} features={["code_hints", "error_explanations"]} compact />
           </div>
         </div>
@@ -270,15 +270,30 @@ function CodeView({ session, setSession }) {
             <div className="vc-job" role="status" aria-live="polite">
               <StatusPill status={job.status}>{t(`code.status.${job.status}`)}</StatusPill>
               {job.status === "queued" && <button type="button" className="vc-link-btn" onClick={cancel}>{t("code.cancel")}</button>}
-              {job.result?.sampleResults && <ul>{job.result.sampleResults.map((row, index) => <li key={index}>{row.passed ? "✓" : "✗"} {row.input} → {row.expected}</li>)}</ul>}
-              {job.result?.passedCount !== undefined && <p>{t("code.hiddenResult", { passed: job.result.passedCount, total: job.result.totalCount })}</p>}
+              {job.result?.sampleResults && (
+                <ul>
+                  {job.result.sampleResults.map((row, index) => (
+                    <li key={index}>
+                      {row.passed ? "✓" : "✗"} {row.input} → {row.expected}
+                      {row.actual !== undefined && (
+                        <>
+                          <br />
+                          <small>{t("code.actualOutput")}: <code>{row.actual || t("code.noOutput")}</code></small>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {job.result?.diagnostic && <pre className="vc-run-diagnostic">{job.result.diagnostic}</pre>}
+              {job.result?.passedCount !== undefined && <p>{t("code.testsResult", { passed: job.result.passedCount, total: job.result.totalCount })}</p>}
               {job.status === "timed_out" && <p>{t("code.timedOut", { seconds: job.limits.timeSeconds })}</p>}
               {final && job.kind === "submit" && ["passed", "failed"].includes(job.status) && !explanation && <Button variant="ghost" pending={pending === "explain"} onClick={explain}>{t("code.explain")}</Button>}
               {explanation && <div className="vc-feedback"><p>{explanation.explanation}</p><p className="vc-hint">{explanation.complexity}</p></div>}
             </div>
           )}
           <div className="code-actions vc-code-actions">
-            <span>{t("code.limits")}</span>
+            <span>{t("code.limits", { seconds: session.limits.timeSeconds, memory: Math.round(session.limits.memoryLimitKb / 1024) })}</span>
             <Button variant="secondary" pending={pending === "run"} disabled={tooLarge || (job && !final)} onClick={() => runJob("run")}>{t("code.run")}</Button>
             <Button pending={pending === "submit"} disabled={tooLarge || (job && !final)} onClick={() => runJob("submit")}>{t("code.submit")}</Button>
           </div>

@@ -388,9 +388,10 @@
     "doneTitle": "Lesson complete"
   },
   "code": {
-    "simulatedNotice": "Demo sandbox: your code is not executed in this demo. Results are simulated from your code's structure. In production, code runs only in an isolated sandbox.",
+    "demoNotice": "Demo only: submitted code is not executed; results are simulated.",
+    "runnerNotice": "Code runs in an isolated sandbox and is checked against the pack's test cases.",
     "difficulty": { "1": "EASY", "2": "MEDIUM", "3": "HARD" },
-    "hiddenTests": "{{count}} hidden tests on submit",
+    "testCount": "{{count}} test cases on submit",
     "example": "Example {{n}}",
     "hintLadder": "Hints",
     "hintLevel": { "1": "Nudge", "2": "Approach", "3": "Pseudo-code" },
@@ -406,10 +407,12 @@
     "run": "Run sample tests",
     "submit": "Submit",
     "cancel": "Cancel job",
-    "limits": "Time limit 2 s · memory 256 MB · no network",
+    "limits": "Time limit {{seconds}} s · memory {{memory}} MB · no network",
     "status": { "created": "Created", "queued": "Waiting in queue", "running": "Running", "passed": "Passed", "failed": "Not passed yet", "timed_out": "Time limit reached", "cancelled": "Cancelled", "unavailable": "Unavailable" },
-    "hiddenResult": "{{passed}} of {{total}} hidden tests passed",
+    "testsResult": "{{passed}} of {{total}} test cases passed",
     "timedOut": "Your code took longer than {{seconds}} seconds. Check for loops that never end, then try again.",
+    "actualOutput": "Your output",
+    "noOutput": "(no output)",
     "explain": "Explain my result"
   },
   "conversation": {

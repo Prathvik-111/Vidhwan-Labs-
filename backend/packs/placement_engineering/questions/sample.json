@@ -1,0 +1,227 @@
+[
+  {
+    "node": "quant",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "What is 15% of 200?",
+    "options": [
+      "20",
+      "25",
+      "30",
+      "35"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "quant",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "A train covers 120 km in 2 hours. Its speed in km/h is:",
+    "options": [
+      "40",
+      "50",
+      "60",
+      "80"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "quant",
+    "type": "mcq",
+    "difficulty": 3,
+    "language": "en",
+    "prompt": "If 3x + 5 = 20, what is x?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "answer": 2,
+    "explanation": "Subtract 5 from both sides: 3x = 15, then divide by 3 to get x = 5."
+  },
+  {
+    "node": "quant",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "The average of 10, 20 and 30 is:",
+    "options": [
+      "15",
+      "20",
+      "25",
+      "30"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "logical",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "Which number comes next: 2, 4, 8, 16, ...?",
+    "options": [
+      "24",
+      "30",
+      "32",
+      "64"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "logical",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "All cats are animals. Some animals are pets. Which must be true?",
+    "options": [
+      "All cats are pets",
+      "Some cats may be pets",
+      "No cats are pets",
+      "All pets are cats"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "logical",
+    "type": "mcq",
+    "difficulty": 3,
+    "language": "en",
+    "prompt": "Find the odd one out: 3, 5, 11, 14, 17",
+    "options": [
+      "3",
+      "11",
+      "14",
+      "17"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "logical",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "If A is taller than B and B is taller than C, who is the shortest?",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "Cannot tell"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "dbms",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "Which key uniquely identifies each row in a table?",
+    "options": [
+      "Foreign key",
+      "Primary key",
+      "Candidate index",
+      "Composite view"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "dbms",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "Which SQL clause filters groups after aggregation?",
+    "options": [
+      "WHERE",
+      "GROUP BY",
+      "HAVING",
+      "ORDER BY"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "dbms",
+    "type": "mcq",
+    "difficulty": 3,
+    "language": "en",
+    "prompt": "Which normal form removes partial dependency on a composite key?",
+    "options": [
+      "1NF",
+      "2NF",
+      "3NF",
+      "BCNF"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "dbms",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "ACID: the 'I' stands for:",
+    "options": [
+      "Integrity",
+      "Isolation",
+      "Indexing",
+      "Idempotence"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "os",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "Which scheduling algorithm gives each process a fixed time quantum?",
+    "options": [
+      "FCFS",
+      "SJF",
+      "Round Robin",
+      "Priority"
+    ],
+    "answer": 2
+  },
+  {
+    "node": "os",
+    "type": "mcq",
+    "difficulty": 2,
+    "language": "en",
+    "prompt": "A deadlock needs which of these conditions?",
+    "options": [
+      "Mutual exclusion",
+      "Preemption",
+      "Spooling",
+      "Paging"
+    ],
+    "answer": 0
+  },
+  {
+    "node": "os",
+    "type": "mcq",
+    "difficulty": 3,
+    "language": "en",
+    "prompt": "Which memory technique can cause external fragmentation?",
+    "options": [
+      "Paging",
+      "Segmentation",
+      "Caching",
+      "Swapping only"
+    ],
+    "answer": 1
+  },
+  {
+    "node": "os",
+    "type": "mcq",
+    "difficulty": 1,
+    "language": "en",
+    "prompt": "The core part of an operating system is called the:",
+    "options": [
+      "Shell",
+      "Kernel",
+      "Compiler",
+      "Driver"
+    ],
+    "answer": 1
+  }
+]

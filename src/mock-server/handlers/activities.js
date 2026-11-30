@@ -68,8 +68,8 @@ const plugins = {
       const settings = ctx.manifest.activities.find((activity) => activity.type === "code").settings;
       return {
         nodeCode: problem.node,
-        problem: { id: problem.id, title: problem.title, difficulty: problem.difficulty, statement: problem.statement, examples: problem.examples, constraints: problem.constraints, starter: problem.starter, functionName: problem.function_name, hiddenTestCount: problem.hidden_test_count },
-        languages: settings.languages, maxSourceBytes: settings.max_source_bytes, hintsUsed: session.data.hintsUsed, maxHintLevel: problem.hints.length,
+        problem: { id: problem.id, title: problem.title, difficulty: problem.difficulty, statement: problem.statement, examples: problem.examples, constraints: problem.constraints, starter: problem.starter, functionName: problem.function_name, testCount: problem.hidden_test_count },
+        languages: settings.languages, maxSourceBytes: settings.max_source_bytes, limits: { timeSeconds: 2, memoryLimitKb: 128000 }, hintsUsed: session.data.hintsUsed, maxHintLevel: problem.hints.length,
         hints: problem.hints.slice(0, session.data.hintsUsed), solution: session.data.solutionRevealed ? problem.solution : null,
       };
     },
