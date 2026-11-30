@@ -116,7 +116,7 @@ export function ResumePage() {
                 {[["missing_skills", "missingSkills"], ["weak_descriptions", "weakDescriptions"], ["formatting", "formatting"], ["keyword_gaps", "keywordGaps"]].map(([key, labelKey]) => file.analysis[key]?.length ? (
                   <div key={key}><h3>{t(`resume.analysis.${labelKey}`)}</h3><ul className="vc-list">{file.analysis[key].map((item) => <li key={item}>{item}</li>)}</ul></div>
                 ) : null)}
-                <p className="vc-hint">{t("resume.aiNote")}</p>
+                <p className="vc-hint">{t(usingMockApi ? "resume.aiNote" : "resume.aiNoteLive")}</p>
               </div>
             )}
           </div>

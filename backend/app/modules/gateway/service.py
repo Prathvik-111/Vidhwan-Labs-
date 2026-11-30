@@ -45,6 +45,14 @@ FEATURE_POLICY: dict[str, FeaturePolicy] = {
     "interview_session": FeaturePolicy("economy", 300, 6_000, escalate=True),
     # Long unstructured document + nuanced feedback: needs the stronger model from the start.
     "resume_review":     FeaturePolicy("strong", 700, 12_000),
+    # Coach-app features (ADR 12); the pack's prompts.json supplies the system prompt.
+    "quiz_explanation":  FeaturePolicy("economy", 250, 4_000, escalate=True),
+    "code_hint":         FeaturePolicy("economy", 200, 8_000, escalate=True),
+    "error_explanation": FeaturePolicy("economy", 300, 8_000, escalate=True),
+    "interview_turn":    FeaturePolicy("economy", 350, 6_000, escalate=True),
+    "roleplay_turn":     FeaturePolicy("economy", 250, 4_000),
+    "tutor_turn":        FeaturePolicy("economy", 300, 6_000),
+    "resume_analysis":   FeaturePolicy("strong", 700, 12_000),
 }
 DEFAULT_POLICY = FeaturePolicy("economy", 300, 4_000)
 
@@ -66,6 +74,7 @@ class AIRequest:
     cache_parts: tuple | None = None        # None => NEVER cached (private conversations, resumes)
     safety_profile: str = "adult_standard"
     untrusted_text: str | None = None       # raw learner text, only used for the input safety check
+    limit_key: str | None = None            # app packs: the ai_limits_per_day key this call counts against (ADR 12)
 
 
 @dataclass
@@ -125,6 +134,10 @@ APP_LIMIT_KEY = {"explanation": "quiz_explanations", "hint": "code_hints", "inte
                  "resume_review": "resume_analysis"}
 
 
+def _scope(actor: str, req: AIRequest) -> str:
+    return f"learner:{actor}:{req.limit_key or req.feature}"
+
+
 async def _reserve(conn, ctx, req, actor, est: float):
     """Atomic: the WHERE clause inside the upsert enforces the cap, so concurrent requests cannot overshoot."""
     row = await conn.fetchrow(
@@ -133,7 +146,7 @@ async def _reserve(conn, ctx, req, actor, est: float):
         "tp.budget_override_json->>'monthly' AS pack_budget, t.settings_json->>'ai_monthly_budget' AS tenant_budget "
         "FROM pack_versions pv JOIN tenant_packs tp ON tp.pack_version_id=pv.id AND tp.tenant_id=$3 "
         "JOIN tenants t ON t.id=$3 WHERE pv.id=$1", req.pack_version_id, req.feature, ctx.tenant_id,
-        APP_LIMIT_KEY.get(req.feature, req.feature))
+        req.limit_key or APP_LIMIT_KEY.get(req.feature, req.feature))
     if row is None:
         return _Reject("FORBIDDEN", "blocked"), []
     raw = row["ov"] if row["ov"] is not None else row["lim"]
@@ -145,7 +158,7 @@ async def _reserve(conn, ctx, req, actor, est: float):
     got = await conn.fetchval(
         "INSERT INTO usage_counters(tenant_id,scope,period,count) VALUES($1,$2,$3,1) "
         "ON CONFLICT (tenant_id,scope,period) DO UPDATE SET count = usage_counters.count + 1 "
-        "WHERE usage_counters.count < $4 RETURNING count", ctx.tenant_id, f"learner:{actor}:{req.feature}", day, int(raw))
+        "WHERE usage_counters.count < $4 RETURNING count", ctx.tenant_id, _scope(actor, req), day, int(raw))
     if got is None:
         return _Reject("RATE_LIMITED", "rate_limited", int((midnight - now).total_seconds())), []
     reserved: list[str] = []
@@ -168,7 +181,7 @@ async def _release(conn, ctx, req, actor, est, scopes, day, month, actual: float
     """Give back the reservation (failed call) or replace the estimate with the real cost (successful call)."""
     if not keep_count:
         await conn.execute("UPDATE usage_counters SET count = GREATEST(count-1,0) WHERE tenant_id=$1 AND scope=$2 AND period=$3",
-                           ctx.tenant_id, f"learner:{actor}:{req.feature}", day)
+                           ctx.tenant_id, _scope(actor, req), day)
     for sc in scopes:
         await conn.execute("UPDATE usage_counters SET cost = GREATEST(cost - $4 + $5, 0) WHERE tenant_id=$1 AND scope=$2 AND period=$3",
                            ctx.tenant_id, sc, month, _dec(est), _dec(actual))

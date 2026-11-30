@@ -1,14 +1,29 @@
 #!/bin/bash
 # Real stack on one machine: Postgres (must already be running) + local SMTP sink + mail service + FastAPI + coach app.
 # Requires: backend/.venv with requirements.txt + aiosmtpd, mail-service/node_modules, root node_modules.
-# Env: OWNER_DATABASE_URL (default postgres:pgpass@127.0.0.1), APP_DB_PASSWORD (default apppass).
+# Env: STACK_DB (default vidhwan_stack, its own database so the backend test suite's data and keys never mix with it),
+#      PG_OWNER (default postgres:pgpass@127.0.0.1:5432), APP_DB_PASSWORD (default apppass).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd); RUN="$HERE/.run"
 mkdir -p "$RUN/logs" "$RUN/inbox"
 PY="$REPO/backend/.venv/bin/python"
-export OWNER_DATABASE_URL=${OWNER_DATABASE_URL:-postgresql://postgres:pgpass@127.0.0.1:5432/vidhwan}
+STACK_DB=${STACK_DB:-vidhwan_stack}
+PG_OWNER=${PG_OWNER:-postgres:pgpass@127.0.0.1:5432}
+export OWNER_DATABASE_URL=postgresql://$PG_OWNER/$STACK_DB
 export APP_DB_PASSWORD=${APP_DB_PASSWORD:-apppass}
-export DATABASE_URL=${DATABASE_URL:-postgresql://vidhwan_app:$APP_DB_PASSWORD@127.0.0.1:5432/vidhwan}
+export DATABASE_URL=postgresql://vidhwan_app:$APP_DB_PASSWORD@${PG_OWNER#*@}/$STACK_DB
+$PY - "postgresql://$PG_OWNER/postgres" "$STACK_DB" <<'PYEOF'
+import asyncio, sys, asyncpg
+async def main(dsn, name):
+    c = await asyncpg.connect(dsn)
+    try:
+        if not await c.fetchval("SELECT 1 FROM pg_database WHERE datname=$1", name):
+            await c.execute(f'CREATE DATABASE "{name}"')
+            print("created database", name)
+    finally:
+        await c.close()
+asyncio.run(main(*sys.argv[1:]))
+PYEOF
 # Local-only secrets, generated once and kept out of git (.run/ is ignored).
 if [ ! -f "$RUN/keys.env" ]; then
   $PY - > "$RUN/keys.env" <<'PYEOF'

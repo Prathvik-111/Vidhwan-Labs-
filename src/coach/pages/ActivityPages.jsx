@@ -288,6 +288,7 @@ function CodeView({ session, setSession }) {
               {job.result?.diagnostic && <pre className="vc-run-diagnostic">{job.result.diagnostic}</pre>}
               {job.result?.passedCount !== undefined && <p>{t("code.testsResult", { passed: job.result.passedCount, total: job.result.totalCount })}</p>}
               {job.status === "timed_out" && <p>{t("code.timedOut", { seconds: job.limits.timeSeconds })}</p>}
+              {job.status === "unavailable" && <p>{t("code.unavailable")}</p>}
               {final && job.kind === "submit" && ["passed", "failed"].includes(job.status) && !explanation && <Button variant="ghost" pending={pending === "explain"} onClick={explain}>{t("code.explain")}</Button>}
               {explanation && <div className="vc-feedback"><p>{explanation.explanation}</p><p className="vc-hint">{explanation.complexity}</p></div>}
             </div>
@@ -399,7 +400,7 @@ function ConversationView({ session }) {
       <ActivityHeader session={session}><span className="vc-pill">{t("conversation.remaining", { remaining: convo.remainingTurns, max: convo.maxTurns })}</span></ActivityHeader>
       <p className="vc-subtitle">{pickText(convo.scenario.title, i18n.language, manifest?.defaultLanguage)}{convo.scenario.level ? ` · ${convo.scenario.level}` : ""}</p>
       <div className="vc-coach-workspace vc-convo">
-        <p className="vc-coach-demo-note">{t("conversation.aiNote")}</p>
+        <p className="vc-coach-demo-note">{t(usingMockApi ? "conversation.aiNote" : "conversation.aiNoteLive")}</p>
         <div className="vc-coach-dialog" aria-live="polite" ref={listRef}>
           <div className="vc-coach-message"><span>{label("conversation_name", t("activity.type.conversation"))}</span><p>{convo.opening}</p></div>
           {convo.turns.map((turn) => (

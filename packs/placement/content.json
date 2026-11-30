@@ -919,11 +919,11 @@
         },
         {
           "python": {
-            "stdin": "5 1 4 6 8 10 14\n",
+            "stdin": "5 1 4 6 9 10 14\n",
             "expectedOutput": "[1,4]"
           },
           "java": {
-            "stdin": "5 1 4 6 8 10 14\n",
+            "stdin": "5 1 4 6 9 10 14\n",
             "expectedOutput": "[1, 4]"
           }
         },

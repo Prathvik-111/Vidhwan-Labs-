@@ -423,7 +423,7 @@
     "notQuite": "Not quite — here's why",
     "correctAnswer": "Correct answer",
     "yourAnswer": "Your answer",
-    "source": { "ai_simulated": "Explanation written with AI help (simulated in demo) from the verified answer", "authored": "Explanation written by the content team" },
+    "source": { "ai": "Explanation written with AI help from the verified answer", "ai_simulated": "Explanation written with AI help (simulated in demo) from the verified answer", "authored": "Explanation written by the content team" },
     "cached": "saved explanation",
     "limitReached": "AI explanations limit reached for today",
     "notSubmitted": "Your answer was not submitted yet. Try again when you're connected.",
@@ -436,6 +436,7 @@
     "doneTitle": "Lesson complete"
   },
   "code": {
+    "unavailable": "The code runner isn't available right now. Your code is safe here — try again in a few minutes.",
     "demoNotice": "Demo only: submitted code is not executed; results are simulated.",
     "runnerNotice": "Code runs in an isolated sandbox and is checked against the pack's test cases.",
     "difficulty": { "1": "EASY", "2": "MEDIUM", "3": "HARD" },
@@ -464,6 +465,7 @@
     "explain": "Explain my result"
   },
   "conversation": {
+    "aiNoteLive": "AI practice partner. Replies are feedback, not final grades.",
     "aiNote": "AI practice partner (simulated in demo). Replies are feedback, not final grades.",
     "remaining": "{{remaining}} of {{max}} turns left",
     "you": "You",
@@ -521,6 +523,7 @@
     "confidenceValue": "Confidence {{value}} / 5"
   },
   "resume": {
+    "aiNoteLive": "AI-assisted suggestions. Check each one before using it.",
     "kicker": "RESUME",
     "title": "Resume review",
     "subtitle": "Upload your resume as a PDF to get suggestions on skills, descriptions and formatting.",

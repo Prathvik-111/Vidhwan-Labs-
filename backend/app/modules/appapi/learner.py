@@ -58,6 +58,12 @@ async def is_app_pack(ctx: Ctx, pack_id: str) -> bool:
             "WHERE p.membership_id=$1 AND pv.pack_id=$2 AND p.active ORDER BY p.created_at DESC LIMIT 1", ctx.membership_id, pack_id))
 
 
+def day_start(ctx: Ctx) -> datetime:
+    """Start of the learner's local day, as an aware datetime (daily caps follow the learner's clock)."""
+    tz = ZoneInfo(ctx.timezone or "UTC")
+    return datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def _today(ctx: Ctx) -> date:
     return datetime.now(ZoneInfo(ctx.timezone or "UTC")).date()
 
@@ -260,13 +266,22 @@ async def app_usage_me(packId: Code, ctx: Ctx = Depends(get_ctx)):
         day = datetime.now(timezone.utc).date().isoformat()
         rows = await conn.fetch("SELECT scope, count FROM usage_counters WHERE tenant_id=$1 AND period=$2 AND scope LIKE $3",
                                 ctx.tenant_id, day, f"learner:{actor}:%")
+        since = day_start(ctx)
         sessions = await conn.fetchval("SELECT count(*) FROM activity_sessions WHERE learner_pack_profile_id=$1 "
-                                       "AND type='ai_conversation' AND started_at >= date_trunc('day', now())", prof["id"])
+                                       "AND type='conversation' AND started_at >= $2", prof["id"], since)
+        spoken = await conn.fetchval("SELECT COALESCE(sum(duration_seconds),0) FROM speech_usage "
+                                     "WHERE learner_pack_profile_id=$1 AND created_at >= $2", prof["id"], since)
     used_by_feature = {r["scope"].rsplit(":", 1)[1]: r["count"] for r in rows}
     counters = []
     for key, limit in (app.get("ai_limits_per_day") or {}).items():
-        used = sessions if key == "conversation_sessions" else used_by_feature.get(LIMIT_FEATURE.get(key, key), 0)
+        if key == "speaking_seconds":
+            continue
+        used = sessions if key == "conversation_sessions" else (
+            used_by_feature.get(key, 0) + (used_by_feature.get(LIMIT_FEATURE[key], 0) if key in LIMIT_FEATURE else 0))
         counters.append({"feature": key, "limit": limit, "used": used, "remaining": max(0, limit - used)})
+    if (app.get("ai_limits_per_day") or {}).get("speaking_seconds"):
+        cap = app["ai_limits_per_day"]["speaking_seconds"]
+        counters.append({"feature": "speaking_seconds", "limit": cap, "used": spoken, "remaining": max(0, cap - spoken)})
     now = datetime.now(timezone.utc)
     resets = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)   # gateway counters reset at UTC midnight
     return ok({"period": "day", "timezone": ctx.timezone, "resetsAt": resets.isoformat(), "counters": counters, "restriction": None})

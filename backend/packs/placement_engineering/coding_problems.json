@@ -37,7 +37,7 @@
       {"python": {"stdin": "3 3 2 4 6\n", "expectedOutput": "[1,2]"}, "java": {"stdin": "3 3 2 4 6\n", "expectedOutput": "[1, 2]"}},
       {"python": {"stdin": "2 3 3 6\n", "expectedOutput": "[0,1]"}, "java": {"stdin": "2 3 3 6\n", "expectedOutput": "[0, 1]"}},
       {"python": {"stdin": "4 -1 -2 -3 -4 -6\n", "expectedOutput": "[1,3]"}, "java": {"stdin": "4 -1 -2 -3 -4 -6\n", "expectedOutput": "[1, 3]"}},
-      {"python": {"stdin": "5 1 4 6 8 10 14\n", "expectedOutput": "[1,4]"}, "java": {"stdin": "5 1 4 6 8 10 14\n", "expectedOutput": "[1, 4]"}},
+      {"python": {"stdin": "5 1 4 6 9 10 14\n", "expectedOutput": "[1,4]"}, "java": {"stdin": "5 1 4 6 9 10 14\n", "expectedOutput": "[1, 4]"}},
       {"python": {"stdin": "3 0 4 3 7\n", "expectedOutput": "[1,2]"}, "java": {"stdin": "3 0 4 3 7\n", "expectedOutput": "[1, 2]"}}
     ],
     "hints": [

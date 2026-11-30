@@ -128,7 +128,7 @@ async def _project(conn, a) -> dict:
 
 
 @router.get("/assessments")
-async def list_assessments(packId: Code | None = None, ctx: Ctx = Depends(get_ctx)):
+async def app_list_assessments(packId: Code | None = None, ctx: Ctx = Depends(get_ctx)):
     async with db.tx(ctx) as conn:
         rows = await conn.fetch(
             "SELECT a.*, p.membership_id, p.pack_version_id, pv.pack_id, pv.version AS pack_version, pv.app_manifest_json AS app "
@@ -160,7 +160,7 @@ async def list_assessments(packId: Code | None = None, ctx: Ctx = Depends(get_ct
 
 
 @router.post("/assessments", status_code=201)
-async def start(body: StartIn, request: Request, ctx: Ctx = Depends(get_ctx), key: str = Depends(idempotency.idem_key)):
+async def app_start(body: StartIn, request: Request, ctx: Ctx = Depends(get_ctx), key: str = Depends(idempotency.idem_key)):
     if not await is_app_pack(ctx, body.packId):
         return await legacy.start(legacy.StartIn(packId=body.packId, templateId=body.templateId,
                                                  clientTimezone=body.clientTimezone or "UTC"), request, ctx=ctx, key=key)
@@ -220,7 +220,7 @@ async def start(body: StartIn, request: Request, ctx: Ctx = Depends(get_ctx), ke
 
 
 @router.get("/assessments/{aid}")
-async def get_assessment(aid: UUID, ctx: Ctx = Depends(get_ctx)):
+async def app_get_assessment(aid: UUID, ctx: Ctx = Depends(get_ctx)):
     async with db.tx(ctx) as conn:
         a = await _app_row(conn, ctx, aid)
         if a is None:
@@ -230,7 +230,7 @@ async def get_assessment(aid: UUID, ctx: Ctx = Depends(get_ctx)):
 
 
 @router.patch("/assessments/{aid}/answers/{item_id}")
-async def save_answer(aid: UUID, item_id: str, body: AnswerIn, ctx: Ctx = Depends(get_ctx)):
+async def app_save_answer(aid: UUID, item_id: str, body: AnswerIn, ctx: Ctx = Depends(get_ctx)):
     async with db.tx(ctx) as conn:
         a = await _app_row(conn, ctx, aid, lock=True)
         if a is None:
@@ -266,7 +266,7 @@ async def save_answer(aid: UUID, item_id: str, body: AnswerIn, ctx: Ctx = Depend
 
 
 @router.post("/assessments/{aid}/submit")
-async def submit(aid: UUID, request: Request, ctx: Ctx = Depends(get_ctx), key: str = Depends(idempotency.idem_key)):
+async def app_submit(aid: UUID, request: Request, ctx: Ctx = Depends(get_ctx), key: str = Depends(idempotency.idem_key)):
     async with db.tx(ctx) as conn:
         a = await _app_row(conn, ctx, aid, lock=True)
     if a is None:
