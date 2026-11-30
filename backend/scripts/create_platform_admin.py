@@ -12,7 +12,9 @@ async def create_platform_admin(email: str, password: str):
     uid, tid = uuid4(), uuid4()
     pw = await hash_password(password)
     async with db.tx(actor_id=uid, tenant_id=tid, role="platform_admin") as conn:
-        await conn.execute("INSERT INTO users(id,email_normalized,password_hash,display_name) VALUES($1,$2,$3,'Platform admin')",
+        # Created by an operator on the server, so the address is trusted: verified from the start.
+        await conn.execute("INSERT INTO users(id,email_normalized,password_hash,display_name,email_verified_at) "
+                           "VALUES($1,$2,$3,'Platform admin',now())",
                            uid, email.lower().strip(), pw)
         await conn.execute("INSERT INTO tenants(id,name,type) VALUES($1,$2,'company')", tid, f"Vidhwan Platform {str(tid)[:8]}")
         await conn.execute("INSERT INTO memberships(tenant_id,user_id,role) VALUES($1,$2,'platform_admin')", tid, uid)

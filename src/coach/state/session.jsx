@@ -124,9 +124,17 @@ export function SessionProvider({ children }) {
       acceptMe(data);
       return data;
     },
+    async loginWithCode(email, code) {
+      const { data } = await api.post("auth/otp/verify", { email, code }, { tenant: false });
+      clearApiState();
+      acceptMe(data);
+      return data;
+    },
+    /** Signup never starts a session: the account must confirm its email first (status "verification_required"),
+     *  or, for an invite pinned to this address, sign in (status "registered"). */
     async signup(payload) {
       const response = await api.post("auth/signup", payload, { tenant: false });
-      if (response.status === 201) { clearApiState(); acceptMe(response.data); }
+      if (response.data?.user) { clearApiState(); acceptMe(response.data); }
       return response;
     },
     async logout() {

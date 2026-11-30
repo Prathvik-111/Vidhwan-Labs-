@@ -1,12 +1,15 @@
 """Module: AI gateway. EVERY AI call in the product goes through call(). Order of operations:
- 1. cache lookup (hit => free, no quota)      2. atomic quota + budget reservation (one short DB transaction)
- 3. provider call WITHOUT a DB transaction open (slow network I/O must never hold a connection)
- 4. validate JSON schema + forbidden claims, retry once   5. reconcile real cost, cache, log (second short transaction)
- 6. any failure => release the reservation and return the feature's safe fallback."""
+ 1. input guardrails (identifier redaction, injection check), feature policy (tier + token caps)
+ 2. cache lookup (hit => free, no quota)      3. atomic quota + budget reservation (one short DB transaction)
+ 4. provider call WITHOUT a DB transaction open (slow network I/O must never hold a connection)
+ 5. validate JSON schema + output guardrails; on bad output retry once, escalating economy -> strong model
+    when the feature allows it; on a strong-model outage degrade to the economy model
+ 6. reconcile real cost per model, cache, log (second short transaction)
+ 7. any failure => release the reservation and return the feature's safe fallback."""
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
@@ -18,28 +21,36 @@ from ...core.config import get_settings
 from ...core.deps import Ctx
 from ...core.errors import err
 from ...core.security import pseudonym, short_hash
+from .guardrails import (GuardrailViolation, build_system, check_output, looks_like_injection,  # noqa: F401
+                         new_canary, wrap_untrusted)
 from .providers import ProviderError, get_provider
 
-PROMPT_VERSION = "v1"   # bump to invalidate cached outputs when prompts change
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_PHONE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
-_URL = re.compile(r"https?://\S+")
-_INJECTION = re.compile(r"ignore (all |any |the )?(previous|above|prior)|system prompt|you are now|disregard (your|the) (rules|instructions)", re.I)
-_FORBIDDEN = re.compile(r"\bguarantee[sd]?\b|\b100% (sure|certain)\b|you will (definitely|certainly) (get|be) (placed|selected|hired)", re.I)
-_CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+PROMPT_VERSION = "v2"   # bump to invalidate cached outputs when prompts change (v2: shared guardrail policy)
 
 
-def wrap_untrusted(text: str, max_chars: int = 1000, profile: str = "adult_standard") -> str:
-    """Learner/file text is DATA. Strip identifiers, cap length, defang tags, and fence it so the model is told not to obey it."""
-    t = _CTRL.sub(" ", text)[:max_chars].replace("<", " ").replace(">", " ")
-    t = _EMAIL.sub("[removed]", _PHONE.sub("[removed]", t))
-    if profile == "minor_safe":
-        t = _URL.sub("[removed]", t)
-    return f"<learner_text>\n{t}\n</learner_text>"
+@dataclass(frozen=True)
+class FeaturePolicy:
+    """Server-side ceiling per feature. Call sites may ask for less, never for more: a prompt change cannot
+    silently move a routine feature onto the expensive model or raise its token spend."""
+    tier: str                  # "economy" (small fast model) or "strong"
+    max_output_tokens: int
+    max_prompt_chars: int      # ~4 chars per token
+    escalate: bool = False     # on invalid output, retry once on the strong model instead of the same one
 
 
-def looks_like_injection(text: str) -> bool:
-    return bool(_INJECTION.search(text))
+FEATURE_POLICY: dict[str, FeaturePolicy] = {
+    # Short, well-grounded tasks: the small model is enough; escalate only if it fails validation.
+    "explanation":       FeaturePolicy("economy", 250, 4_000, escalate=True),
+    "hint":              FeaturePolicy("economy", 150, 3_000, escalate=True),
+    "interview_session": FeaturePolicy("economy", 300, 6_000, escalate=True),
+    # Long unstructured document + nuanced feedback: needs the stronger model from the start.
+    "resume_review":     FeaturePolicy("strong", 700, 12_000),
+}
+DEFAULT_POLICY = FeaturePolicy("economy", 300, 4_000)
+
+
+def policy_for(feature: str) -> FeaturePolicy:
+    return FEATURE_POLICY.get(feature, DEFAULT_POLICY)
 
 
 @dataclass
@@ -78,9 +89,26 @@ def _dec(x: float) -> Decimal:
     return Decimal(str(round(x, 6)))
 
 
-def _cost(in_t: int, out_t: int) -> float:
+def _cost(in_t: int, out_t: int, tier: str = "economy") -> float:
     s = get_settings()
-    return in_t / 1000 * s.ai_cost_per_1k_input + out_t / 1000 * s.ai_cost_per_1k_output
+    if tier == "strong" and s.ai_model_strong:
+        cin = s.ai_cost_per_1k_input_strong if s.ai_cost_per_1k_input_strong is not None else s.ai_cost_per_1k_input
+        cout = s.ai_cost_per_1k_output_strong if s.ai_cost_per_1k_output_strong is not None else s.ai_cost_per_1k_output
+    else:
+        cin, cout = s.ai_cost_per_1k_input, s.ai_cost_per_1k_output
+    return in_t / 1000 * cin + out_t / 1000 * cout
+
+
+def _model(tier: str) -> str:
+    s = get_settings()
+    return (s.ai_model_strong if tier == "strong" and s.ai_model_strong else s.ai_model_economy) or "unconfigured"
+
+
+def _plan_attempts(policy: FeaturePolicy) -> tuple[str, str]:
+    """Tier for the first attempt and for the single retry."""
+    has_strong = bool(get_settings().ai_model_strong)
+    second = "strong" if policy.escalate and has_strong else policy.tier
+    return policy.tier, second
 
 
 async def _log(conn, ctx, req, actor, prompt_hash, *, outcome, cached=False, provider_called=False, model=None,
@@ -150,10 +178,19 @@ def _parse(text: str) -> dict:
 
 async def call(ctx: Ctx, req: AIRequest) -> AIResult:
     s = get_settings()
+    policy = policy_for(req.feature)
+    first_tier, retry_tier = _plan_attempts(policy)
+    max_out = min(req.max_output_tokens, policy.max_output_tokens)
+    prompt = req.prompt
+    if len(prompt) > policy.max_prompt_chars:
+        prompt = prompt[:policy.max_prompt_chars]          # hard token ceiling, whatever the call site built
     actor = pseudonym(ctx.user_id)
-    ph = short_hash(req.feature + req.system + req.prompt)
-    est = _cost(len(req.prompt + req.system) // 3, req.max_output_tokens)
-    ckey = short_hash("|".join(map(str, (req.feature, req.pack_version_id, PROMPT_VERSION, *req.cache_parts)))) if req.cache_parts else None
+    ph = short_hash(req.feature + req.system + prompt)
+    # Reserve for the most expensive path this call can take; reconciled to the real cost afterwards.
+    in_est = len(prompt + req.system) // 3 + 120          # +120 ~ shared guardrail policy
+    est = max(_cost(in_est, max_out, first_tier), _cost(in_est, max_out, retry_tier))
+    ckey = short_hash("|".join(map(str, (req.feature, req.pack_version_id, PROMPT_VERSION, _model(first_tier),
+                                         *req.cache_parts)))) if req.cache_parts else None
     t0 = time.perf_counter()
     now = datetime.now(timezone.utc)
     day, month = now.date().isoformat(), now.strftime("%Y-%m")
@@ -180,35 +217,48 @@ async def call(ctx: Ctx, req: AIRequest) -> AIResult:
         raise err(reject.code, headers=hdr, details={"retryAfterSeconds": reject.retry_after} if reject.retry_after else None)
 
     # ---- phase 2: provider call, NO database transaction held ----
-    model = (s.ai_model_strong if req.tier == "strong" and s.ai_model_strong else s.ai_model_economy) or "unconfigured"
+    canary = new_canary()
+    system = build_system(req.system, req.safety_profile, canary)
     out: dict | None = None
-    res = None
     outcome = "error"
+    in_t = out_t = 0
+    actual = 0.0
+    called = False
+    tier = first_tier
     if time.monotonic() < _breaker["open_until"]:
         outcome = "circuit_open"
     else:
-        for attempt in range(2):                      # one retry only, never a retry storm
+        for _attempt in range(2):                     # one retry only, never a retry storm
+            model = _model(tier)
+            res = None
             try:
-                res = await get_provider().complete(model=model, system=req.system, prompt=req.prompt,
-                                                    max_tokens=req.max_output_tokens)
+                res = await get_provider().complete(model=model, system=system, prompt=prompt, max_tokens=max_out)
                 data = req.schema.model_validate(_parse(res.text)).model_dump()
-                if _FORBIDDEN.search(json.dumps(data)):
-                    raise ValueError("forbidden claim in output")
-                out, outcome = data, "ok"
+                out, outcome = check_output(data, canary=canary, profile=req.safety_profile), "ok"
                 _breaker["fails"] = 0
-                break
             except ProviderError:
                 _breaker["fails"] += 1
                 if _breaker["fails"] >= 5:
                     _breaker["open_until"] = time.monotonic() + 30
                     break
+                # Strong model rate-limited/down: degrade to the economy model rather than failing the learner.
+                tier = "economy" if tier == "strong" else tier
+            except GuardrailViolation:
+                outcome = "guardrail_blocked"          # leaked prompt / forbidden claim: retried once, then fallback
+                tier = retry_tier
             except (ValueError, ValidationError, KeyError, IndexError):
-                outcome = "invalid_output"             # bad JSON / schema: retried once, then fallback
+                outcome = "invalid_output"             # bad JSON / schema: retried once (escalated if allowed)
+                tier = retry_tier
+            if res is not None:                        # every provider round-trip is paid for, valid or not
+                called = True
+                in_t += res.input_tokens
+                out_t += res.output_tokens
+                actual += _cost(res.input_tokens, res.output_tokens, "strong" if model == s.ai_model_strong else "economy")
+            if out is not None:
+                break
     latency = int((time.perf_counter() - t0) * 1000)
 
     # ---- phase 3: reconcile, cache, log ----
-    in_t, out_t = (res.input_tokens, res.output_tokens) if res else (0, 0)
-    actual = _cost(in_t, out_t) if out is not None else 0.0
     async with db.tx(ctx) as conn:
         await _release(conn, ctx, req, actor, est, reserved, day, month, actual=actual, keep_count=out is not None)
         if out is not None and ckey:
@@ -218,8 +268,8 @@ async def call(ctx: Ctx, req: AIRequest) -> AIResult:
                 "ON CONFLICT(cache_key) DO UPDATE SET response_json=EXCLUDED.response_json, "
                 "expires_at=EXCLUDED.expires_at",
                 ckey, out, s.ai_cache_ttl_seconds)
-        await _log(conn, ctx, req, actor, ph, outcome=outcome if out is None else "ok", provider_called=res is not None,
-                   model=model, in_t=in_t, out_t=out_t, cost=actual, latency=latency)
+        await _log(conn, ctx, req, actor, ph, outcome=outcome if out is None else "ok", provider_called=called,
+                   model=_model(tier), in_t=in_t, out_t=out_t, cost=actual, latency=latency)
     if out is None:
         return AIResult(req.fallback, fallback=True)   # never persist or show unvalidated model output
     return AIResult(out)

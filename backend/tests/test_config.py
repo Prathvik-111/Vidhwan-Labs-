@@ -19,8 +19,9 @@ def _production_settings(**overrides):
         "s3_access_key": "access-key",
         "s3_secret_key": "secret-key",
         "judge0_base_url": "https://judge0.internal",
-        "smtp_host": "smtp.example",
-        "smtp_from": "Vidhwan <no-reply@example.com>",
+        "mail_service_url": "http://mail-service:8025",
+        "mail_service_secret": "m" * 40,
+        "app_public_url": "https://app.example.com",
         "corporate_database_url": "postgresql://corp:password@corp-db.example/enquiries",
         "clamav_host": "clamav.internal",
         "cors_origins": "https://app.example.com",
@@ -46,6 +47,10 @@ def test_production_settings_accept_complete_secure_configuration():
         ({"cors_origins": "https://app.example.com/path"}, "HTTPS origins"),
         ({"ai_provider": "none"}, "AI_PROVIDER=openai_compat"),
         ({"ai_model_economy": ""}, "AI_MODEL_ECONOMY"),
+        ({"mail_service_url": ""}, "MAIL_SERVICE_URL"),
+        ({"mail_service_secret": "short"}, "MAIL_SERVICE_SECRET"),
+        ({"mail_service_secret": "replace-with-" + "x" * 30}, "placeholder"),
+        ({"app_public_url": "http://app.example.com"}, "APP_PUBLIC_URL"),
     ],
 )
 def test_production_settings_reject_unsafe_or_incomplete_configuration(overrides, message):

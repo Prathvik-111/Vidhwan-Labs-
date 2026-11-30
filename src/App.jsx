@@ -9,7 +9,7 @@ const COACH_APP_URL = (import.meta.env.VITE_COACH_APP_URL || "").replace(/\/+$/,
 const CoachApp = TARGET !== "corporate" ? lazy(() => import("./coach/CoachApp.jsx")) : null;
 const CorporateApp = TARGET !== "coach" ? lazy(() => import("./corporate/CorporateApp.jsx")) : null;
 
-export const COACH_PATHS = /^\/(app|login|signup|forgot-password|reset-password|invite|legal)(\/|$)/;
+export const COACH_PATHS = /^\/(app|login|signup|forgot-password|reset-password|verify-email|invite|legal)(\/|$)/;
 
 function ExternalRedirect({ to }) {
   useEffect(() => { window.location.replace(to); }, [to]);

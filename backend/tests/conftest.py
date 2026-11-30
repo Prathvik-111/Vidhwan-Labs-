@@ -13,6 +13,9 @@ os.environ.setdefault("DATA_ENCRYPTION_KEY", "S32pLLCllu4vmMGOjs4SnArzmmd09CdDOy
 os.environ.setdefault("COOKIE_SECURE", "false")
 os.environ.setdefault("RL_SIGNUP_PER_HOUR", "100000")
 os.environ.setdefault("RL_LOGIN_IP_PER_5MIN", "100000")
+os.environ.setdefault("RL_EMAIL_IP_PER_HOUR", "100000")     # every test request comes from the same client IP
+os.environ.setdefault("RL_OTP_VERIFY_IP_PER_15MIN", "100000")
+os.environ.setdefault("MAIL_SERVICE_URL", "")               # real delivery is replaced by the `mail` fixture
 os.environ.setdefault("AI_MODEL_ECONOMY", "test-model")
 OWNER_DSN = os.environ.get("OWNER_DATABASE_URL", "postgresql://postgres:pgpass@127.0.0.1:5432/vidhwan")
 
@@ -62,6 +65,18 @@ def login(c, email, password=PW) -> str:
     return r.json()["data"]["accessToken"]
 
 
+def mark_verified(email: str) -> None:
+    """Shortcut for tests that are not about email verification (that flow is covered in test_email_auth.py)."""
+    owner_sql("UPDATE users SET email_verified_at=now() WHERE email_normalized=$1", email)
+
+
+def signup_verified(c, email: str, password: str = PW):
+    r = c.post(f"{API}/auth/signup", json={"email": email, "password": password})
+    assert r.status_code == 201, r.text
+    mark_verified(email)
+    return r
+
+
 def make_user(c, prefix="u", invite=None) -> User:
     email = f"{prefix}-{uuid.uuid4().hex[:10]}@example.com"
     body = {"email": email, "password": PW}
@@ -69,6 +84,7 @@ def make_user(c, prefix="u", invite=None) -> User:
         body["inviteToken"] = invite
     r = c.post(f"{API}/auth/signup", json=body)
     assert r.status_code == 201, r.text
+    mark_verified(email)
     tok = login(c, email)
     c.cookies.clear()   # the shared test client must not carry one user's refresh cookie to another
     me = c.get(f"{API}/me", headers={"Authorization": f"Bearer {tok}"}).json()["data"]
@@ -76,8 +92,29 @@ def make_user(c, prefix="u", invite=None) -> User:
     return User(email, tok, me["id"], me["activeTenantId"], mem["membershipId"])
 
 
+class MailCapture:
+    """Replaces the Nodemailer service in tests: records (template, to, data) instead of sending."""
+    def __init__(self):
+        self.sent: list[tuple[str, str, dict]] = []
+
+    async def __call__(self, template, to, data):
+        self.sent.append((template, to, data))
+
+    def to(self, email, template=None):
+        return [(t, d) for t, addr, d in self.sent if addr == email and (template is None or t == template)]
+
+
 @pytest.fixture(scope="session")
-def client():
+def mail():
+    from app.core import mailer
+    capture = MailCapture()
+    mailer.set_sender(capture)
+    yield capture
+    mailer.set_sender(None)
+
+
+@pytest.fixture(scope="session")
+def client(mail):
     with TestClient(app) as c:
         yield c
 

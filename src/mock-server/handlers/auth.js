@@ -8,6 +8,29 @@ import {
 const LOCK_AFTER = 5;
 const LOCK_SECONDS = 60;
 const DELETION_CHALLENGE = "DELETE MY ACCOUNT";
+const VERIFY_TTL_MS = 24 * 3600 * 1000;
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+// Persisted mock databases from before this feature lack these collections: create them lazily.
+function authTokens(db) {
+  db.authTokens ??= { verify: {}, otp: {} };
+  return db.authTokens;
+}
+
+function deliver(db, to, template, data) {
+  db.outbox ??= [];
+  db.outbox.push({ id: uuid(), to, template, data, sentAt: clock.iso() });
+  if (db.outbox.length > 50) db.outbox.splice(0, db.outbox.length - 50);
+}
+
+function issueVerification(db, user) {
+  const tokens = authTokens(db).verify;
+  for (const record of Object.values(tokens)) if (record.userId === user.id) record.usedAt ??= clock.iso();
+  const token = `verify-${uuid()}`;
+  tokens[token] = { userId: user.id, expiresAt: new Date(clock.now().getTime() + VERIFY_TTL_MS).toISOString(), usedAt: null };
+  deliver(db, user.email, "verify_email", { link: `/verify-email?token=${encodeURIComponent(token)}` });
+}
 
 export function projectUser(user) {
   return {
@@ -44,6 +67,7 @@ function createPersonalWorkspace(db, user) {
 }
 
 export const authRoutes = {
+  // Mirrors the real backend: always 201 with a status that depends only on the request, never a session.
   "POST /auth/signup": ({ body }) => {
     if (body && "tenantId" in body) throw validation({ tenantId: "not_allowed" });
     const fieldErrors = credentialsFieldErrors(body);
@@ -57,11 +81,14 @@ export const authRoutes = {
       const tenant = db.tenants.find((item) => item.id === invite.tenantId);
       if (!tenant || tenant.status !== "active") throw fail(400, "INVALID_INVITE");
     }
-    if (db.users.some((user) => user.email === email)) {
-      // Non-enumerating: the same neutral message is shown whether or not the address exists.
-      return { status: 202, data: { status: "check_sign_in", session: false } };
+    const existing = db.users.find((user) => user.email === email);
+    if (existing) {
+      // Non-enumerating: same answer. An unverified owner who lost the first email gets a fresh link.
+      if (existing.emailVerified === false && existing.status === "active") issueVerification(db, existing);
+      persist();
+      return { status: 201, data: { status: "verification_required" } };
     }
-    const user = { id: uuid(), email, passwordHash: mockHash(body.password), displayName: null, preferredLanguage: null, ageBand: null, timezone: null, textSize: "normal", status: "active", pinHash: null, createdAt: clock.iso() };
+    const user = { id: uuid(), email, passwordHash: mockHash(body.password), displayName: null, preferredLanguage: null, ageBand: null, timezone: null, textSize: "normal", status: "active", pinHash: null, emailVerified: false, createdAt: clock.iso() };
     db.users.push(user);
     if (invite) {
       db.memberships.push({ tenantId: invite.tenantId, userId: user.id, role: invite.role });
@@ -71,9 +98,74 @@ export const authRoutes = {
     } else {
       createPersonalWorkspace(db, user);
     }
+    issueVerification(db, user);
+    persist();
+    return { status: 201, data: { status: "verification_required" } };
+  },
+
+  "POST /auth/verify-email": ({ body }) => {
+    const db = getDb();
+    const record = authTokens(db).verify[body?.token];
+    if (!record || record.usedAt || record.expiresAt < clock.iso()) throw fail(404, "NOT_FOUND");
+    record.usedAt = clock.iso();
+    const user = db.users.find((item) => item.id === record.userId);
+    if (user) user.emailVerified = true;
+    persist();
+    return { status: 200, data: { status: "verified" } };
+  },
+
+  "POST /auth/verify-email/resend": ({ body }) => {
+    const error = validateEmail(body?.email);
+    if (error) throw validation({ email: error });
+    const db = getDb();
+    const user = db.users.find((item) => item.email === normalizeEmail(body.email));
+    if (user && user.status === "active" && user.emailVerified === false) { issueVerification(db, user); persist(); }
+    return { status: 202, data: { status: "accepted" } };
+  },
+
+  "POST /auth/otp/request": ({ body }) => {
+    const error = validateEmail(body?.email);
+    if (error) throw validation({ email: error });
+    const db = getDb();
+    const user = db.users.find((item) => item.email === normalizeEmail(body.email));
+    if (user && user.status === "active") {
+      const code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+      authTokens(db).otp[user.id] = { code, attempts: 0, expiresAt: new Date(clock.now().getTime() + OTP_TTL_MS).toISOString() };
+      deliver(db, user.email, "login_otp", { code });
+      persist();
+    }
+    return { status: 202, data: { status: "accepted" } };
+  },
+
+  "POST /auth/otp/verify": ({ body }) => {
+    const fieldErrors = {};
+    const emailError = validateEmail(body?.email);
+    if (emailError) fieldErrors.email = emailError;
+    if (!/^\d{6}$/.test(String(body?.code ?? ""))) fieldErrors.code = "invalid_code";
+    if (Object.keys(fieldErrors).length) throw validation(fieldErrors);
+    const db = getDb();
+    const user = db.users.find((item) => item.email === normalizeEmail(body.email));
+    const record = user && authTokens(db).otp[user.id];
+    if (!record || record.expiresAt < clock.iso()) throw fail(401, "INVALID_CREDENTIALS");
+    if (record.code !== body.code) {
+      record.attempts += 1;
+      if (record.attempts >= OTP_MAX_ATTEMPTS) delete authTokens(db).otp[user.id];
+      persist();
+      throw fail(401, "INVALID_CREDENTIALS");
+    }
+    delete authTokens(db).otp[user.id];
+    if (user.status !== "active") throw fail(403, "ACCOUNT_SUSPENDED");
+    user.emailVerified = true;
     startSession(user.id);
     persist();
-    return { status: 201, data: { user: projectUser(user), memberships: projectMemberships(user.id), session: true } };
+    return { status: 200, data: { user: projectUser(user), memberships: projectMemberships(user.id) } };
+  },
+
+  // MOCK ONLY: stands in for the user's inbox so demos and e2e tests can follow emailed links/codes.
+  "GET /dev/outbox": ({ query }) => {
+    const db = getDb();
+    const email = normalizeEmail(query?.get("email") ?? "");
+    return { status: 200, data: { messages: (db.outbox ?? []).filter((item) => item.to === email).slice(-5).reverse() } };
   },
 
   "POST /auth/login": ({ body }) => {
@@ -97,6 +189,8 @@ export const authRoutes = {
     }
     if (user.status !== "active") throw fail(403, "ACCOUNT_SUSPENDED");
     delete db.loginAttempts[email];
+    // Only after the correct password, as on the real backend. Seeded demo users have no flag = verified.
+    if (user.emailVerified === false) throw fail(403, "EMAIL_NOT_VERIFIED");
     startSession(user.id);
     return { status: 200, data: { user: projectUser(user), memberships: projectMemberships(user.id) } };
   },
@@ -108,7 +202,15 @@ export const authRoutes = {
   "POST /auth/forgot": ({ body }) => {
     const error = validateEmail(body?.email);
     if (error) throw validation({ email: error });
-    return { status: 202, data: { status: "if_account_exists_email_sent" } };
+    const db = getDb();
+    const user = db.users.find((item) => item.email === normalizeEmail(body.email));
+    if (user && user.status === "active") {
+      const token = `reset-${uuid()}`;
+      db.resetTokens[token] = { email: user.email, expiresAt: new Date(clock.now().getTime() + 30 * 60000).toISOString() };
+      deliver(db, user.email, "password_reset", { link: `/reset-password?token=${encodeURIComponent(token)}` });
+      persist();
+    }
+    return { status: 202, data: { status: "accepted" } };
   },
 
   "POST /auth/reset": ({ body }) => {
@@ -118,7 +220,7 @@ export const authRoutes = {
     if (passwordError) throw validation({ password: passwordError });
     if (!record || record.expiresAt < clock.iso()) throw fail(400, "VALIDATION_ERROR", { fieldErrors: { token: "invalid_or_expired" } });
     const user = db.users.find((item) => item.email === record.email);
-    if (user) { user.passwordHash = mockHash(body.password); revokeAllSessions(user.id); }
+    if (user) { user.passwordHash = mockHash(body.password); user.emailVerified = true; revokeAllSessions(user.id); }
     delete db.resetTokens[body.token];
     persist();
     return { status: 200, data: { status: "password_updated" } };

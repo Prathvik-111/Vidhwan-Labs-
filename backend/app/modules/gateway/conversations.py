@@ -11,9 +11,11 @@ from ...core.envelope import ok
 from ...core.errors import err
 from ..learning.common import active_profile
 from ..packs.service import get_manifest
-from .service import AIRequest, call
+from .service import AIRequest, call, wrap_untrusted
 
 router = APIRouter(tags=["ai-conversations"])
+HISTORY_TURNS = 6      # messages of context re-sent per turn (cost grows with every turn, so keep it small)
+HISTORY_CHARS = 600
 
 
 class StartIn(BaseModel):
@@ -81,15 +83,23 @@ async def turn(cid: UUID, body: TurnIn, ctx: Ctx = Depends(get_ctx)):
             raise err("NOT_FOUND" if not row else "CONFLICT")
         recent = await conn.fetch(
             "SELECT role,content_encrypted FROM ai_conversation_messages WHERE conversation_id=$1 "
-            "ORDER BY created_at DESC LIMIT 12", cid)
+            "ORDER BY created_at DESC LIMIT $2", cid, HISTORY_TURNS)
         m = await get_manifest(conn, row["pack_version_id"])
+    # Token budget: only the last few turns go to the model, each one capped. Learner turns are fenced and
+    # redacted every time they are re-sent; assistant turns are our own already-validated output.
     history = []
-    for msg in reversed(recent):
-        history.append({"role": msg["role"], "content": decrypt_json(msg["content_encrypted"])["text"]})
-    system = ("You are conducting a safe interview or role-play. Ask one useful question at a time, "
-              "do not impersonate real people, and never guarantee outcomes. Reply only as JSON.")
-    prompt = ("\n".join(f"{x['role']}: {x['content']}" for x in history[-8:]) +
-              f"\nlearner: {learner_text}")
+    for msg in list(reversed(recent))[-HISTORY_TURNS:]:
+        text = decrypt_json(msg["content_encrypted"])["text"]
+        if msg["role"] == "learner":
+            history.append("learner: " + wrap_untrusted(text, HISTORY_CHARS, m.safety_profile))
+        else:
+            history.append("coach: " + text[:HISTORY_CHARS])
+    mode = "mock job interview" if row["mode"] == "interview" else "workplace role-play"
+    system = (f"You run a {mode} for a learner. Respond to their latest message, then ask one useful question. "
+              "Do not impersonate real people. Keep the reply under 120 words. "
+              'JSON shape: {"reply": string}')
+    prompt = ("\n".join(history) + "\n" if history else "") + \
+        "learner (latest): " + wrap_untrusted(learner_text, 1500, m.safety_profile)
     result = await call(ctx, AIRequest(
         feature="interview_session", pack_version_id=row["pack_version_id"],
         system=system, prompt=prompt, schema=TurnOut,

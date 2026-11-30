@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Email verification on signup (link, resend, 24 h expiry), sign-in with an emailed 6-digit code, password reset emails with a real link, and new-browser login alerts.
+- `mail-service/`: internal Nodemailer service with signed requests, escaped templates, link allow-list, Dockerfile, k8s manifest + NetworkPolicy.
+- Migration `010_email_auth.sql` (existing users grandfathered as verified).
+- Frontend: check-your-email screen, `/verify-email`, `/login/code`, unverified-account handling on login, resend cooldowns, mock-mode demo inbox; English + Hindi; Playwright journeys on desktop and 360/412 px phones.
+- AI gateway: Groq configuration, per-feature model tiers and token ceilings, cheap-first escalation, strong-model outage fallback, per-tier pricing, input redaction (email/phone/Aadhaar/PAN), prompt-leak canary, output scrubbing.
+
+### Fixed
+- Interview chat and resume review sent learner contact details to the AI provider unredacted, and inserted learner text into prompts without fencing it as untrusted data.
+- Password-reset request had no rate limit; now limited per IP and per address.
+- Frontend signup assumed a session was created at signup, which the real backend never did.
+
+### Changed
+- SMTP settings moved from the backend to the mail service (`SMTP_*` removed from backend config; `MAIL_SERVICE_URL`, `MAIL_SERVICE_SECRET`, `APP_PUBLIC_URL` added).
+- `POST /auth/signup` returns `{"status": "verification_required" | "registered"}`; see ADR 8.
+
 ## [1.1.0] — 2026-11-29
 
 ### Fixed

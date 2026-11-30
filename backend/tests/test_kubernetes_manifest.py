@@ -48,3 +48,27 @@ def test_gateway_routes_only_api_paths_over_tls():
     assert listener["tls"]["mode"] == "Terminate"
     assert [match["path"]["value"] for match in matches] == ["/api/v1"]
     assert "app.example.com" in route["spec"]["hostnames"]
+
+
+MAIL_PATH = Path(__file__).resolve().parents[1] / "deploy" / "k8s" / "mail-service.yaml"
+
+
+def test_mail_service_is_internal_only_and_shares_the_signing_secret():
+    with MAIL_PATH.open(encoding="utf-8") as f:
+        mail = {resource["kind"]: resource for resource in yaml.safe_load_all(f)}
+    with MANIFEST_PATH.open(encoding="utf-8") as f:
+        api = {resource["kind"]: resource for resource in yaml.safe_load_all(f)}
+
+    assert mail["Service"]["spec"]["type"] == "ClusterIP"
+    ingress = mail["NetworkPolicy"]["spec"]["ingress"]
+    assert len(ingress) == 1
+    assert ingress[0]["from"] == [{"podSelector": {"matchLabels": {"app.kubernetes.io/name": "vidhwan-api"}}}]
+    container = mail["Deployment"]["spec"]["template"]["spec"]["containers"][0]
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+
+    def secret_ref(c, name):
+        return next(v["valueFrom"]["secretKeyRef"] for v in c["env"] if v["name"] == name)
+    api_container = api["Deployment"]["spec"]["template"]["spec"]["containers"][0]
+    assert secret_ref(container, "MAIL_SERVICE_SECRET") == secret_ref(api_container, "MAIL_SERVICE_SECRET")
+    assert api["ConfigMap"]["data"]["MAIL_SERVICE_URL"] == "http://vidhwan-mail:8025"
+    assert "SMTP_HOST" not in api["ConfigMap"]["data"]          # SMTP credentials live only in the mail service

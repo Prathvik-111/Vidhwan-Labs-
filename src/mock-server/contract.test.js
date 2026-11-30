@@ -34,10 +34,52 @@ describe("auth and session", () => {
     expect(locked.retryAfter).toBeGreaterThan(0);
   });
 
-  it("signup for an existing email is non-enumerating", async () => {
-    const { status, data } = await api.post("auth/signup", { email: "learner@demo.test", password: "Another#Pass1" }, { tenant: false });
-    expect(status).toBe(202);
-    expect(data.session).toBe(false);
+  it("signup never starts a session and answers the same for new and existing emails", async () => {
+    const existing = await api.post("auth/signup", { email: "learner@demo.test", password: "Another#Pass1" }, { tenant: false });
+    const fresh = await api.post("auth/signup", { email: `new-${Date.now()}@demo.test`, password: "Another#Pass1" }, { tenant: false });
+    expect(existing.status).toBe(201);
+    expect(fresh.status).toBe(201);
+    expect(existing.data).toEqual(fresh.data);
+    expect(fresh.data).toEqual({ status: "verification_required" });
+    expect(JSON.stringify(fresh.data)).not.toMatch(/user|token|session/);
+  });
+
+  it("an unverified account must confirm its email; the emailed link unlocks password sign-in", async () => {
+    const email = `verify-${Date.now()}@demo.test`;
+    await api.post("auth/signup", { email, password: "Another#Pass1" }, { tenant: false });
+    await expectCode(api.post("auth/login", { email, password: "Another#Pass1" }, { tenant: false }), "EMAIL_NOT_VERIFIED", 403);
+    await expectCode(api.post("auth/login", { email, password: "wrong-password" }, { tenant: false }), "INVALID_CREDENTIALS", 401);
+    const { data } = await api.get("dev/outbox", { tenant: false, query: { email } });
+    const token = new URLSearchParams(data.messages[0].data.link.split("?")[1]).get("token");
+    expect((await api.post("auth/verify-email", { token }, { tenant: false })).data.status).toBe("verified");
+    await expectCode(api.post("auth/verify-email", { token }, { tenant: false }), "NOT_FOUND", 404);
+    const session = await api.post("auth/login", { email, password: "Another#Pass1" }, { tenant: false });
+    expect(session.data.user.email).toBe(email);
+  });
+
+  it("signs in with an emailed one-time code, which works once and burns after 5 wrong tries", async () => {
+    const email = "coach@demo.test";
+    expect((await api.post("auth/otp/request", { email }, { tenant: false })).status).toBe(202);
+    const code = (await api.get("dev/outbox", { tenant: false, query: { email } })).data.messages[0].data.code;
+    expect(code).toMatch(/^\d{6}$/);
+    const { data } = await api.post("auth/otp/verify", { email, code }, { tenant: false });
+    expect(data.memberships[0].role).toBe("coach");
+    await expectCode(api.post("auth/otp/verify", { email, code }, { tenant: false }), "INVALID_CREDENTIALS", 401);
+
+    await api.post("auth/otp/request", { email }, { tenant: false });
+    const fresh = (await api.get("dev/outbox", { tenant: false, query: { email } })).data.messages[0].data.code;
+    const wrong = String((Number(fresh) + 1) % 1_000_000).padStart(6, "0");
+    for (let i = 0; i < 5; i += 1) await expectCode(api.post("auth/otp/verify", { email, code: wrong }, { tenant: false }), "INVALID_CREDENTIALS", 401);
+    await expectCode(api.post("auth/otp/verify", { email, code: fresh }, { tenant: false }), "INVALID_CREDENTIALS", 401);
+  });
+
+  it("code and resend requests are neutral for unknown emails", async () => {
+    for (const path of ["auth/otp/request", "auth/verify-email/resend", "auth/forgot"]) {
+      const { status } = await api.post(path, { email: "nobody-here@demo.test" }, { tenant: false });
+      expect(status).toBe(202);
+    }
+    const { data } = await api.get("dev/outbox", { tenant: false, query: { email: "nobody-here@demo.test" } });
+    expect(data.messages).toEqual([]);
   });
 
   it("refreshes once on 401 and retries transparently", async () => {

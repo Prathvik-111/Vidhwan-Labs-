@@ -25,7 +25,7 @@ describe("localisation", () => {
 
   it("dynamic key families have every value the API can return", () => {
     const families = {
-      "errors.": ["VALIDATION_ERROR", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "IDEMPOTENCY_KEY_REUSED", "STALE_WRITE", "INVALID_STATE_TRANSITION", "PACK_VERSION_CONFLICT", "PLAN_CONFIGURATION_INVALID", "CONSENT_REQUIRED", "PACK_DISABLED", "RATE_LIMITED", "QUOTA_EXCEEDED", "ASSESSMENT_CLOSED", "AI_UNAVAILABLE", "SANDBOX_UNAVAILABLE", "UNSUPPORTED_MEDIA", "INVALID_CURSOR", "INVALID_INVITE", "INVALID_CREDENTIALS", "ACCOUNT_SUSPENDED", "INTERNAL_ERROR", "NETWORK_ERROR"],
+      "errors.": ["VALIDATION_ERROR", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "CONFLICT", "IDEMPOTENCY_KEY_REUSED", "STALE_WRITE", "INVALID_STATE_TRANSITION", "PACK_VERSION_CONFLICT", "PLAN_CONFIGURATION_INVALID", "CONSENT_REQUIRED", "PACK_DISABLED", "RATE_LIMITED", "QUOTA_EXCEEDED", "ASSESSMENT_CLOSED", "AI_UNAVAILABLE", "SANDBOX_UNAVAILABLE", "UNSUPPORTED_MEDIA", "INVALID_CURSOR", "INVALID_INVITE", "INVALID_CREDENTIALS", "ACCOUNT_SUSPENDED", "EMAIL_NOT_VERIFIED", "INTERNAL_ERROR", "NETWORK_ERROR"],
       "plan.status.": ["scheduled", "in_progress", "completed", "skipped", "failed", "superseded"],
       "assessment.status.": ["draft", "in_progress", "submitted", "expired", "abandoned"],
       "code.status.": ["created", "queued", "running", "passed", "failed", "timed_out", "cancelled", "unavailable"],

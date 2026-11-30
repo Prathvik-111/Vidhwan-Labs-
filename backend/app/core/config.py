@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     ai_model_strong: str = ""
     ai_cost_per_1k_input: float = 0.0001
     ai_cost_per_1k_output: float = 0.0004
+    # Strong-model prices; unset = same as economy. Budgets are only right if these match the provider's price list.
+    ai_cost_per_1k_input_strong: float | None = None
+    ai_cost_per_1k_output_strong: float | None = None
     ai_cache_ttl_seconds: int = Field(default=30 * 24 * 60 * 60, ge=60, le=365 * 24 * 60 * 60)
 
     judge0_base_url: str = ""
@@ -44,13 +47,19 @@ class Settings(BaseSettings):
     judge0_parallel_tests: int = Field(default=4, ge=1, le=16)
     judge0_cpu_time_limit_seconds: float = Field(default=2.0, gt=0, le=10)
     judge0_memory_limit_kb: int = Field(default=128000, ge=8000, le=512000)
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: str = ""
-    smtp_from: str = ""
-    smtp_use_tls: bool = True
-    password_reset_ttl_minutes: int = 30
+    # Transactional email goes through the internal Nodemailer service (mail-service/); SMTP credentials live there.
+    mail_service_url: str = ""
+    mail_service_secret: str = ""
+    app_public_url: str = "http://localhost:5173"   # coach app origin used to build links in emails
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=24 * 60)
+    email_verification_ttl_minutes: int = Field(default=24 * 60, ge=10, le=7 * 24 * 60)
+    require_email_verification: bool = True
+    login_otp_ttl_minutes: int = Field(default=10, ge=2, le=30)
+    login_otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    login_alerts_enabled: bool = True
+    rl_email_ip_per_hour: int = 20        # forgot / resend-verification / OTP requests, per IP
+    rl_email_acct_per_hour: int = 5       # ...and per target address
+    rl_otp_verify_ip_per_15min: int = 30
     upload_dir: str = "uploads"
     object_storage_backend: str = "local"  # local | s3
     s3_endpoint_url: str = ""
@@ -87,7 +96,7 @@ class Settings(BaseSettings):
                 "S3_ACCESS_KEY": self.s3_access_key,
                 "S3_SECRET_KEY": self.s3_secret_key,
                 "JUDGE0_API_KEY": self.judge0_api_key,
-                "SMTP_PASSWORD": self.smtp_password,
+                "MAIL_SERVICE_SECRET": self.mail_service_secret,
             }
             placeholders = ("replace-with", "change-me", "your-secret")
             weak = [
@@ -108,8 +117,12 @@ class Settings(BaseSettings):
                 raise ValueError("OBJECT_STORAGE_BACKEND=s3 is required in production")
             if not self.judge0_base_url:
                 raise ValueError("JUDGE0_BASE_URL is required in production")
-            if not self.smtp_host:
-                raise ValueError("SMTP_HOST is required in production")
+            if not self.mail_service_url or not self.mail_service_secret:
+                raise ValueError("MAIL_SERVICE_URL and MAIL_SERVICE_SECRET are required in production")
+            if len(self.mail_service_secret) < 32:
+                raise ValueError("MAIL_SERVICE_SECRET must be at least 32 characters")
+            if not self.app_public_url.startswith("https://"):
+                raise ValueError("APP_PUBLIC_URL must be the HTTPS coach app origin in production")
             if not self.corporate_database_url:
                 raise ValueError("CORPORATE_DATABASE_URL is required in production")
             if not self.cors_list:
@@ -129,8 +142,6 @@ class Settings(BaseSettings):
                 raise ValueError("CLAMAV_HOST or VIRUS_SCAN_ENDPOINT is required in production")
             if self.object_storage_backend == "s3" and not all((self.s3_bucket, self.s3_access_key, self.s3_secret_key)):
                 raise ValueError("S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY are required for S3 storage")
-            if self.smtp_host and not self.smtp_from:
-                raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
             if self.ai_provider != "openai_compat":
                 raise ValueError("AI_PROVIDER=openai_compat is required in production")
             if not all((self.ai_base_url, self.ai_api_key, self.ai_model_economy)):

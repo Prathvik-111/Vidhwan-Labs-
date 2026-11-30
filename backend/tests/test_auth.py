@@ -1,6 +1,6 @@
 import uuid
 
-from .conftest import API, PW, make_user, login
+from .conftest import API, PW, login, make_user, mark_verified, signup_verified
 
 
 def test_signup_is_identical_for_new_and_existing_email(client):
@@ -9,6 +9,7 @@ def test_signup_is_identical_for_new_and_existing_email(client):
     b = client.post(f"{API}/auth/signup", json={"email": email, "password": "another-long-password"})
     assert a.status_code == b.status_code == 201
     assert a.json()["data"] == b.json()["data"]                         # no enumeration
+    mark_verified(email)
     assert login(client, email)                                         # original password still wins
 
 
@@ -58,7 +59,7 @@ def test_me_profile_and_patch_null_vs_omitted(client):
 
 def test_refresh_rotation_and_reuse_detection(client):
     email = f"rf-{uuid.uuid4().hex[:8]}@example.com"
-    client.post(f"{API}/auth/signup", json={"email": email, "password": PW})
+    signup_verified(client, email)
     client.cookies.clear()
     r = client.post(f"{API}/auth/login", json={"email": email, "password": PW})
     old_cookie = client.cookies.get("refresh_token", path="/api/v1/auth")
@@ -76,7 +77,7 @@ def test_refresh_rotation_and_reuse_detection(client):
 
 def test_logout_revokes_access_token_immediately(client):
     email = f"lo-{uuid.uuid4().hex[:8]}@example.com"
-    client.post(f"{API}/auth/signup", json={"email": email, "password": PW})
+    signup_verified(client, email)
     client.cookies.clear()
     tok = client.post(f"{API}/auth/login", json={"email": email, "password": PW}).json()["data"]["accessToken"]
     h = {"Authorization": f"Bearer {tok}"}

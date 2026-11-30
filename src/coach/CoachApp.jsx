@@ -6,7 +6,7 @@ import "./coach.css";
 import { SessionProvider, useSession } from "./state/session.jsx";
 import { AppShell } from "./components/AppShell.jsx";
 import { NotFoundView, RequireAuth, RequireLearner, RequirePermission, useHomePath } from "./components/Guards.jsx";
-import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage } from "./pages/AuthPages.jsx";
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage, SignupPage, CodeLoginPage, VerifyEmailPage } from "./pages/AuthPages.jsx";
 import { OnboardingPage } from "./pages/Onboarding.jsx";
 import { HomePage, PlanPage, PracticePage, ProgressPage } from "./pages/LearnerPages.jsx";
 import { AssessmentListPage, AssessmentPage } from "./pages/AssessmentPages.jsx";
@@ -50,6 +50,8 @@ export default function CoachApp() {
       <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/login/code" element={<CodeLoginPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

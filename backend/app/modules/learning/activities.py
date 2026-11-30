@@ -17,7 +17,7 @@ from ...core.storage import delete_object, local_storage_path, presign_download,
 from ...core.deps import Ctx, get_ctx
 from ...core.envelope import ok
 from ...core.errors import err
-from ..gateway.service import AIRequest, call
+from ..gateway.service import AIRequest, call, wrap_untrusted
 from ..packs.service import get_manifest
 from .code_content import find_code_problem
 from .common import active_profile
@@ -411,8 +411,11 @@ async def review_file(file_id: UUID, ctx: Ctx = Depends(get_ctx)):
         raise err("UNSUPPORTED_MEDIA", "Review currently supports text and PDF resumes.")
     result = await call(ctx, AIRequest(
         feature="resume_review", pack_version_id=row["pack_version_id"],
-        system="Review a learner resume as private data. Do not invent experience. Reply only as JSON.",
-        prompt="<resume>\n" + text[:10000].replace("<", " ").replace(">", " ") + "\n</resume>",
+        system=("Review the learner's resume for an entry-level job search. Base every point on the resume text only; "
+                "do not invent experience. Give at most 5 strengths and 5 concrete improvements. "
+                'JSON shape: {"summary": string, "strengths": [string], "improvements": [string]}'),
+        # Names/emails/phones/ids are stripped before the resume leaves the server (spec: minimum data to provider).
+        prompt=wrap_untrusted(text, 10_000, m.safety_profile, tag="resume"),
         schema=ReviewOut, fallback={"summary": "Review unavailable.", "strengths": [], "improvements": []},
         tier="strong", max_output_tokens=700, cache_parts=None,
         safety_profile=m.safety_profile, untrusted_text=text))

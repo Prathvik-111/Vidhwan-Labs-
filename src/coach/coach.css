@@ -333,6 +333,18 @@
 .vc-demo-accounts li span { color: #5b6f7c; }
 .auth-card .vc-field > label { font-size: 13px; }
 .auth-card .auth-success .vc-btn { margin-top: 14px; }
+.auth-email { display: block; margin-top: 8px; overflow-wrap: anywhere; color: #102b46; }
+.auth-unverified { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.auth-resend { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.auth-code-input { font: 600 26px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 10px; text-align: center; }
+.vc-demo-inbox p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.vc-demo-inbox code { font-size: 16px; letter-spacing: 3px; }
+/* Touch targets: every auth control is at least 44px tall on phones. */
+@media (max-width: 560px) {
+  .auth-card .vc-btn, .auth-card .auth-submit { min-height: 44px; width: 100%; justify-content: center; }
+  .auth-options { flex-wrap: wrap; gap: 8px; }
+  .auth-code-input { letter-spacing: 6px; font-size: 22px; }
+}
 
 @media (max-width: 820px) {
   .vc-two-col { grid-template-columns: 1fr; }

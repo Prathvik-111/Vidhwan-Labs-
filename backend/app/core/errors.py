@@ -5,6 +5,7 @@ CODES: dict[str, tuple[int, str]] = {
     "UNAUTHENTICATED": (401, "Authentication required."),
     "INVALID_CREDENTIALS": (401, "Invalid email or password."),
     "ACCOUNT_SUSPENDED": (403, "This account cannot be used right now."),
+    "EMAIL_NOT_VERIFIED": (403, "Confirm your email address to sign in."),
     "FORBIDDEN": (403, "You do not have access to this action."),
     "NOT_FOUND": (404, "Resource not found."),
     "CONFLICT": (409, "The request conflicts with the current state."),

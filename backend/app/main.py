@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.responses import PlainTextResponse
 from .core.metrics import render as render_metrics
 
-from .core import db
+from .core import db, mailer
 from .core.config import get_settings
 from .core.envelope import error_response
 from .core.errors import AppError
@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         await db.init_pool()
         yield
+        await mailer.drain()          # let queued auth emails finish before shutting down
         await db.close_pool()
 
     app = FastAPI(title="Vidhwan Coaching API", version="1.0.0", lifespan=lifespan,

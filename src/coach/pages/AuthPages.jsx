@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BrainCircuit, Check, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, BrainCircuit, Check, Eye, EyeOff, Inbox, MailCheck } from "lucide-react";
 import { useSession } from "../state/session.jsx";
 import { api, usingMockApi } from "../../services/apiClient.js";
 import { passwordStrength, validateEmail, validatePassword, normalizeEmail } from "../../shared/validation.js";
@@ -47,6 +47,81 @@ function useAuthForm(initial, validators) {
   return { values, set, errors, setErrors, validate };
 }
 
+/** Where to land after any successful sign-in (password or emailed code). */
+function landingFor(data, next) {
+  if (next && next.startsWith("/app")) return next;
+  const role = data.memberships[0]?.role;
+  return role === "coach" ? "/app/coach" : role === "learner" ? "/app" : "/app/admin";
+}
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+/** "Send again" with a visible cooldown, so an impatient tap doesn't burn the hourly email limit. */
+function ResendButton({ onSend, label }) {
+  const { t } = useTranslation();
+  const [until, setUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const mutation = useMutation(onSend);
+  useEffect(() => {
+    if (until <= Date.now()) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  const remaining = Math.max(0, Math.ceil((until - now) / 1000));
+  const send = async () => {
+    try {
+      await mutation.run();
+      setNow(Date.now());
+      setUntil(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+    } catch { /* ErrorBanner shows it */ }
+  };
+  return (
+    <>
+      <ErrorBanner error={mutation.error} />
+      <button type="button" className="vc-btn vc-btn-secondary" onClick={send} disabled={mutation.pending || remaining > 0}>
+        {mutation.pending ? t("common.working") : remaining > 0 ? t("auth.resendIn", { seconds: remaining }) : label}
+      </button>
+    </>
+  );
+}
+
+/** Mock mode only: there is no real email, so show what would have been sent. Never rendered against a real API. */
+function DemoInbox({ email }) {
+  const { t } = useTranslation();
+  const [messages, setMessages] = useState([]);
+  const load = useCallback(() => {
+    if (!usingMockApi || !email) return;
+    api.get("dev/outbox", { tenant: false, query: { email } }).then(({ data }) => setMessages(data.messages)).catch(() => setMessages([]));
+  }, [email]);
+  useEffect(() => { load(); }, [load]);
+  if (!usingMockApi) return null;
+  const latest = messages[0];
+  return (
+    <div className="vc-demo-accounts vc-demo-inbox" data-testid="demo-inbox">
+      <p><Inbox size={14} aria-hidden="true" /> <strong>{t("auth.demoInbox")}</strong> <button type="button" className="vc-link-btn" onClick={load}>{t("auth.demoInboxRefresh")}</button></p>
+      {!latest && <p className="vc-hint">{t("auth.demoInboxEmpty")}</p>}
+      {latest?.data.link && <p><Link to={latest.data.link}>{t(`auth.demoInboxLink.${latest.template}`)}</Link></p>}
+      {latest?.data.code && <p>{t("auth.demoInboxCode")} <code data-testid="demo-code">{latest.data.code}</code></p>}
+    </div>
+  );
+}
+
+function CheckEmailPanel({ email, title, body }) {
+  const { t } = useTranslation();
+  return (
+    <div className="auth-success" role="status">
+      <div><MailCheck size={24} aria-hidden="true" /></div>
+      <h1>{title}</h1>
+      <span>{body}</span>
+      {email && <strong className="auth-email">{email}</strong>}
+      <p className="vc-hint">{t("auth.checkSpam")}</p>
+      {email && <ResendButton label={t("auth.resendVerification")} onSend={() => api.post("auth/verify-email/resend", { email }, { tenant: false })} />}
+      <DemoInbox email={email} />
+      <Link className="vc-btn vc-btn-primary" to="/login">{t("auth.backToLogin")}</Link>
+    </div>
+  );
+}
+
 export function LoginPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("auth.loginTitle"));
@@ -61,13 +136,13 @@ export function LoginPage() {
     if (!form.validate()) return;
     try {
       const data = await mutation.run();
-      const next = params.get("next");
-      const role = data.memberships[0]?.role;
-      navigate(next && next.startsWith("/app") ? next : role === "coach" ? "/app/coach" : role === "learner" ? "/app" : "/app/admin", { replace: true });
+      navigate(landingFor(data, params.get("next")), { replace: true });
     } catch (error) {
       if (error.fieldErrors) form.setErrors(error.fieldErrors);
     }
   };
+  const unverified = mutation.error?.code === "EMAIL_NOT_VERIFIED";
+  const email = normalizeEmail(form.values.email);
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
@@ -77,14 +152,20 @@ export function LoginPage() {
         {params.get("reason") === "session_expired" && <Notice tone="warn">{t("auth.sessionExpired")}</Notice>}
         {params.get("reason") === "deleted" && <Notice tone="success">{t("settings.deletionSignedOut")}</Notice>}
         <ErrorSummary errors={form.errors} labels={{ email: t("auth.email"), password: t("auth.password") }} />
-        <ErrorBanner error={mutation.error && !Object.keys(mutation.error.fieldErrors ?? {}).length ? mutation.error : null} />
+        {unverified ? (
+          <div className="auth-unverified">
+            <Notice tone="warn">{t("auth.unverifiedBody")}</Notice>
+            <ResendButton label={t("auth.resendVerification")} onSend={() => api.post("auth/verify-email/resend", { email }, { tenant: false })} />
+            <DemoInbox email={email} />
+          </div>
+        ) : <ErrorBanner error={mutation.error && !Object.keys(mutation.error.fieldErrors ?? {}).length ? mutation.error : null} />}
         <Field label={t("auth.email")} error={fieldMessage(form.errors.email)}>
           {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={form.values.email} onChange={(event) => form.set("email")(event.target.value)} />}
         </Field>
         <Field label={t("auth.password")} error={fieldMessage(form.errors.password)}>
           {(aria) => <PasswordInput aria={aria} value={form.values.password} onChange={form.set("password")} autoComplete="current-password" />}
         </Field>
-        <div className="auth-options"><span /><Link to="/forgot-password">{t("auth.forgotLink")}</Link></div>
+        <div className="auth-options"><Link to={`/login/code${email ? `?email=${encodeURIComponent(email)}` : ""}`}>{t("auth.useCodeLink")}</Link><Link to="/forgot-password">{t("auth.forgotLink")}</Link></div>
         <button className="auth-submit" type="submit" disabled={mutation.pending} aria-busy={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
         <p className="auth-switch">{t("auth.newHere")} <Link to="/signup">{t("auth.createAccount")}</Link></p>
         {usingMockApi && (
@@ -109,6 +190,7 @@ export function SignupPage({ invite = false }) {
   const [inviteInfo, setInviteInfo] = useState(null);
   const [inviteError, setInviteError] = useState(null);
   const [generic, setGeneric] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState(null);
   const form = useAuthForm({ email: "", password: "", accept: false }, { email: validateEmail, password: (value) => validatePassword(value), accept: (value) => (value ? null : "must_be_true") });
 
   useEffect(() => {
@@ -122,7 +204,8 @@ export function SignupPage({ invite = false }) {
     if (!form.validate()) return;
     try {
       const response = await mutation.run();
-      if (response.status === 201) navigate("/app/onboarding", { replace: true });
+      if (response.data?.user) navigate("/app/onboarding", { replace: true });
+      else if (response.data?.status === "verification_required") setPendingEmail(normalizeEmail(form.values.email));
       else setGeneric(true);
     } catch (error) {
       if (error.fieldErrors) form.setErrors(error.fieldErrors);
@@ -132,6 +215,9 @@ export function SignupPage({ invite = false }) {
 
   if (invite && inviteError) {
     return <AuthLayout><div className="auth-success"><h1>{t("auth.inviteInvalidTitle")}</h1><span>{t("auth.inviteInvalidBody")}</span><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
+  }
+  if (pendingEmail) {
+    return <AuthLayout><CheckEmailPanel email={pendingEmail} title={t("auth.verifySentTitle")} body={t("auth.verifySentBody")} /></AuthLayout>;
   }
   if (generic) {
     return <AuthLayout><div className="auth-success"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.signupGenericTitle")}</h1><span>{t("auth.signupGenericBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
@@ -173,7 +259,7 @@ export function ForgotPasswordPage() {
     if (!form.validate()) return;
     try { await mutation.run(); setSent(true); } catch (error) { if (error.fieldErrors) form.setErrors(error.fieldErrors); }
   };
-  if (sent) return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.forgotSentTitle")}</h1><span>{t("auth.forgotSentBody")}</span><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
+  if (sent) return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.forgotSentTitle")}</h1><span>{t("auth.forgotSentBody")}</span><p className="vc-hint">{t("auth.checkSpam")}</p><DemoInbox email={normalizeEmail(form.values.email)} /><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
@@ -220,6 +306,118 @@ export function ResetPasswordPage() {
         </Field>
         <button className="auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t("auth.resetCta")} <ArrowRight size={15} aria-hidden="true" /></button>
         <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+      </form>
+    </AuthLayout>
+  );
+}
+
+export function VerifyEmailPage() {
+  const { t } = useTranslation();
+  useDocumentTitle(t("auth.verifyTitle"));
+  const [params] = useSearchParams();
+  const token = params.get("token") ?? "";
+  const [state, setState] = useState(token ? "working" : "failed");
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const started = useRef(false);
+  useEffect(() => {
+    // The token is single-use: guard against React StrictMode's double effect in development.
+    if (!token || started.current) return;
+    started.current = true;
+    api.post("auth/verify-email", { token }, { tenant: false }).then(() => setState("verified"), () => setState("failed"));
+  }, [token]);
+  const resend = useMutation(async () => api.post("auth/verify-email/resend", { email: normalizeEmail(email) }, { tenant: false }));
+
+  if (state === "working") return <AuthLayout><div className="auth-success" role="status"><h1>{t("auth.verifyWorking")}</h1></div></AuthLayout>;
+  if (state === "verified") {
+    return <AuthLayout><div className="auth-success" role="status"><div><Check size={24} aria-hidden="true" /></div><h1>{t("auth.verifyDoneTitle")}</h1><span>{t("auth.verifyDoneBody")}</span><Link className="vc-btn vc-btn-primary" to="/login">{t("auth.loginCta")}</Link></div></AuthLayout>;
+  }
+  if (sent) return <AuthLayout><CheckEmailPanel email={normalizeEmail(email)} title={t("auth.verifySentTitle")} body={t("auth.verifySentBody")} /></AuthLayout>;
+  const submit = async (event) => {
+    event.preventDefault();
+    if (validateEmail(email)) return;
+    try { await resend.run(); setSent(true); } catch { /* ErrorBanner */ }
+  };
+  return (
+    <AuthLayout>
+      <form onSubmit={submit} noValidate>
+        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <h1>{t("auth.verifyFailedTitle")}</h1>
+        <p className="auth-copy">{t("auth.verifyFailedBody")}</p>
+        <ErrorBanner error={resend.error} />
+        <Field label={t("auth.email")}>
+          {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />}
+        </Field>
+        <button className="auth-submit" type="submit" disabled={resend.pending}>{resend.pending ? t("common.working") : t("auth.resendVerification")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+      </form>
+    </AuthLayout>
+  );
+}
+
+export function CodeLoginPage() {
+  const { t } = useTranslation();
+  useDocumentTitle(t("auth.codeTitle"));
+  const fieldMessage = useFieldMessage();
+  const { loginWithCode } = useSession();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [step, setStep] = useState("email");
+  const form = useAuthForm({ email: params.get("email") ?? "", code: "" }, { email: validateEmail });
+  const email = normalizeEmail(form.values.email);
+  const request = useMutation(async () => api.post("auth/otp/request", { email }, { tenant: false }));
+  const verify = useMutation(async () => loginWithCode(email, form.values.code));
+
+  const sendCode = async (event) => {
+    event.preventDefault();
+    if (!form.validate()) return;
+    try { await request.run(); setStep("code"); } catch (error) { if (error.fieldErrors) form.setErrors(error.fieldErrors); }
+  };
+  const submitCode = async (event) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(form.values.code)) { form.setErrors({ code: "invalid_code" }); return; }
+    try {
+      const data = await verify.run();
+      navigate(landingFor(data, params.get("next")), { replace: true });
+    } catch (error) { if (error.fieldErrors) form.setErrors(error.fieldErrors); }
+  };
+
+  if (step === "code") {
+    return (
+      <AuthLayout>
+        <form onSubmit={submitCode} noValidate>
+          <p className="auth-kicker">{t("auth.kicker")}</p>
+          <h1>{t("auth.codeEnterTitle")}</h1>
+          <p className="auth-copy">{t("auth.codeEnterCopy", { email })}</p>
+          <ErrorBanner error={verify.error && !Object.keys(verify.error.fieldErrors ?? {}).length ? verify.error : null} />
+          <Field label={t("auth.codeLabel")} error={fieldMessage(form.errors.code)}>
+            {(aria) => (
+              <input {...aria} className="auth-code-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6}
+                value={form.values.code} onChange={(event) => form.set("code")(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+            )}
+          </Field>
+          <button className="auth-submit" type="submit" disabled={verify.pending}>{verify.pending ? t("common.working") : t("auth.loginCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+          <div className="auth-resend">
+            <ResendButton label={t("auth.codeResend")} onSend={() => api.post("auth/otp/request", { email }, { tenant: false })} />
+          </div>
+          <DemoInbox email={email} />
+          <p className="auth-switch"><button type="button" className="vc-link-btn" onClick={() => { form.set("code")(""); setStep("email"); }}>{t("auth.codeChangeEmail")}</button> · <Link to="/login">{t("auth.usePasswordLink")}</Link></p>
+        </form>
+      </AuthLayout>
+    );
+  }
+  return (
+    <AuthLayout>
+      <form onSubmit={sendCode} noValidate>
+        <p className="auth-kicker">{t("auth.kicker")}</p>
+        <h1>{t("auth.codeTitle")}</h1>
+        <p className="auth-copy">{t("auth.codeCopy")}</p>
+        <ErrorBanner error={request.error && !Object.keys(request.error.fieldErrors ?? {}).length ? request.error : null} />
+        <Field label={t("auth.email")} error={fieldMessage(form.errors.email)}>
+          {(aria) => <input {...aria} type="email" inputMode="email" autoComplete="email" value={form.values.email} onChange={(event) => form.set("email")(event.target.value)} />}
+        </Field>
+        <button className="auth-submit" type="submit" disabled={request.pending}>{request.pending ? t("common.working") : t("auth.codeSendCta")} <ArrowRight size={15} aria-hidden="true" /></button>
+        <p className="auth-switch"><Link to="/login">{t("auth.usePasswordLink")}</Link></p>
       </form>
     </AuthLayout>
   );

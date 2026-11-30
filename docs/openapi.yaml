@@ -336,6 +336,7 @@ paths:
       security: []
       parameters:
         - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"}},"required":["email"]} } } }
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
@@ -359,6 +360,28 @@ paths:
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
+  /auth/otp/request:
+    post:
+      operationId: postAuthOtpRequest
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"}},"required":["email"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/otp/verify:
+    post:
+      operationId: postAuthOtpVerify
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"},"code":{"type":"string"}},"required":["email","code"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
   /auth/refresh:
     post:
       operationId: postAuthRefresh
@@ -376,6 +399,7 @@ paths:
       security: []
       parameters:
         - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"token":{"type":"string"},"password":{"type":"string"}},"required":["token","password"]} } } }
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
@@ -387,6 +411,28 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/RequestId' }
       requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"},"password":{"type":"string"},"inviteToken":{"type":"string","nullable":true}},"required":["email","password","inviteToken"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/verify-email:
+    post:
+      operationId: postAuthVerifyEmail
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"token":{"type":"string"}},"required":["token"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/verify-email/resend:
+    post:
+      operationId: postAuthVerifyEmailResend
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"}},"required":["email"]} } } }
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }

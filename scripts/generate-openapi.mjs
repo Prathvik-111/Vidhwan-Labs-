@@ -10,12 +10,18 @@ const routes = readdirSync(dir).filter((name) => name.endsWith(".js")).flatMap((
 }).filter((route) => !route.path.startsWith("/dev/"));
 
 const IDEMPOTENT_REQUIRED = new Set(["POST /assessments/:id/submit", "POST /activities/code/:id/submit", "DELETE /me"]);
-const PUBLIC = new Set(["POST /auth/signup", "POST /auth/login", "POST /auth/forgot", "POST /auth/reset", "POST /auth/refresh", "GET /invites/:token", "POST /public/enquiries"]);
+const PUBLIC = new Set(["POST /auth/signup", "POST /auth/login", "POST /auth/forgot", "POST /auth/reset", "POST /auth/refresh", "POST /auth/verify-email", "POST /auth/verify-email/resend", "POST /auth/otp/request", "POST /auth/otp/verify", "GET /invites/:token", "POST /public/enquiries"]);
 const NO_TENANT = /^\/(auth|me|invites|public)(\/|$)/;
 
 const REQUEST_BODIES = {
   "POST /auth/signup": { email: "string", password: "string", inviteToken: "string|null" },
   "POST /auth/login": { email: "string", password: "string" },
+  "POST /auth/verify-email": { token: "string" },
+  "POST /auth/verify-email/resend": { email: "string" },
+  "POST /auth/otp/request": { email: "string" },
+  "POST /auth/otp/verify": { email: "string", code: "string" },
+  "POST /auth/forgot": { email: "string" },
+  "POST /auth/reset": { token: "string", password: "string" },
   "PATCH /me": { displayName: "string?", preferredLanguage: "string?", ageBand: "string?", timezone: "string?", textSize: "string?" },
   "DELETE /me": { confirmation: "string" },
   "POST /learners/:learnerId/packs/:packId/activate": { goal: "string", dailyMinutes: "integer", fields: "object", consentVersion: "string", packVersion: "string?" },

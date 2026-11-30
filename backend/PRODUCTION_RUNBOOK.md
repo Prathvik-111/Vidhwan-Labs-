@@ -4,9 +4,9 @@
 
 - PostgreSQL 15+ with encrypted backups and restore verification.
 - Judge0-compatible sandbox with network disabled, CPU/memory/time limits and a private URL.
-- OpenAI-compatible AI provider or another implementation registered in `app/modules/gateway/providers.py`.
+- OpenAI-compatible AI provider (Groq by default: `https://api.groq.com/openai/v1`) or another implementation registered in `app/modules/gateway/providers.py`.
 - S3-compatible private object storage.
-- SMTP relay for password reset.
+- The internal mail service (`mail-service/`, Nodemailer) plus an SMTP relay it can reach, for email verification, sign-in codes, password reset and login alerts.
 - ClamAV daemon or virus-scan HTTP endpoint.
 - Separate PostgreSQL database for public corporate enquiries.
 - Metrics collector for `/metrics`.
@@ -18,7 +18,7 @@ Set `ENV=production`. Production startup requires:
 - distinct, strong `JWT_SECRET`, `PSEUDONYM_KEY`, and valid Fernet `DATA_ENCRYPTION_KEY` values; placeholders are rejected
 - S3 object storage credentials and bucket
 - `JUDGE0_BASE_URL`
-- SMTP host/from
+- `MAIL_SERVICE_URL`, a `MAIL_SERVICE_SECRET` of 32+ characters (identical in the mail service), and an HTTPS `APP_PUBLIC_URL` for links in emails
 - separate `CORPORATE_DATABASE_URL`
 - ClamAV or `VIRUS_SCAN_ENDPOINT`
 - `AI_PROVIDER=openai_compat`, an HTTPS `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL_ECONOMY`
@@ -55,8 +55,11 @@ Before applying it:
 2. Provide `vidhwan-api-secrets` from the cluster's secret manager integration. Required keys:
    `DATABASE_URL` (restricted app role), `JWT_SECRET`, `PSEUDONYM_KEY`, `DATA_ENCRYPTION_KEY`,
    `CORPORATE_DATABASE_URL`, `AI_API_KEY`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY`.
-   `OWNER_DATABASE_URL` must never be placed in this application Secret or API pod. `SMTP_USER`,
-   `SMTP_PASSWORD`, and `JUDGE0_API_KEY` are optional.
+   `OWNER_DATABASE_URL` must never be placed in this application Secret or API pod.
+   `JUDGE0_API_KEY` is optional. Also provide `vidhwan-mail-secrets` with `MAIL_SERVICE_SECRET`,
+   `SMTP_USER` and `SMTP_PASS`; both the API pods and the mail pods read `MAIL_SERVICE_SECRET` from it.
+   Apply `deploy/k8s/mail-service.yaml`: its NetworkPolicy admits only the API pods, and it is never
+   routed through the Gateway.
 3. Configure a trusted ingress/gateway and TLS separately. The base manifest's Service is
    cluster-internal. Optional `deploy/k8s/gateway.yaml` uses the standard Gateway API, so first
    install Gateway API CRDs/controller and select the cluster's existing `GatewayClass`; provision
@@ -66,7 +69,8 @@ Before applying it:
    forwarding headers. Configure Prometheus discovery to scrape each API pod directly; these
    counters are process-local, and scraping the load-balanced Service would mix pod counters.
 4. Provision and secure PostgreSQL, the separate corporate database, object storage, Judge0,
-   AI, SMTP, and malware scanning independently. Run `scripts/migrate.py` once from a restricted
+   AI, SMTP, and malware scanning independently. Publish SPF, DKIM and DMARC records for the `MAIL_FROM`
+   domain, or verification and sign-in emails will land in spam. Run `scripts/migrate.py` once from a restricted
    migration runner with the owner credential; migrations are not run by API replicas.
 5. Budget database connections before raising the HPA maximum. At five replicas and the configured
    pool maximum of 10, API pools can open up to 50 connections, in addition to migrations,
