@@ -1,11 +1,17 @@
-# Local stack. Run: docker compose up -d   (first time: docker compose --profile setup run --rm migrate)
+# Local stack (works the same on Windows, macOS and Linux; no Python needed on the host).
+#   docker compose up -d db
+#   docker compose --profile setup run --rm migrate                                         # first time / after updates
+#   docker compose --profile setup run --rm migrate python scripts/load_pack.py /packs/placement   # also: school, adult_english
+#   docker compose --profile setup run --rm migrate python scripts/create_platform_admin.py you@example.com
+#   docker compose up -d --build app      # API on http://localhost:8000 (needs ../mail-service/.env)
+# If another PostgreSQL already uses port 5432 on this machine, set DB_PORT=5433 (only the host port changes).
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_PASSWORD: change-me
       POSTGRES_DB: vidhwan
-    ports: ["5432:5432"]
+    ports: ["${DB_PORT:-5432}:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d vidhwan"]
@@ -54,6 +60,8 @@ services:
     environment:
       OWNER_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change-me}@db:5432/vidhwan
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-change-me}
+      DATABASE_URL: postgresql://vidhwan_app:${APP_DB_PASSWORD:-change-me}@db:5432/vidhwan   # for pack/admin scripts
+    volumes: ["../packs:/packs:ro"]   # the app-format learning packs (scripts/load_pack.py /packs/<id>)
     depends_on:
       db:
         condition: service_healthy
