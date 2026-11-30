@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import "./corporate.css";
-import { About, Coaching, Contact, CorporatePage, CustomCursor, Footer, HRConsulting, Hero, Insights, Labs, Learning, Navigation, Philosophy, Pillars } from "./site.jsx";
+import { About, Coaching, Contact, CorporatePage, Footer, HRConsulting, Hero, Insights, Labs, Learning, Navigation, Philosophy, Pillars } from "./site.jsx";
 import {
   AboutRoute, CorporateNotFound, HRRoute, InsightArticleRoute, LabsAboutRoute, LabsInstitutionsRoute, LabsProductRoute, LabsProductsRoute, LabsProjectsRoute, LabsRoute, LearningRoute, LegalRoute,
 } from "./pages.jsx";
@@ -25,7 +25,6 @@ export default function CorporateApp() {
   return (
     <>
       <a href="#main" className="corporate-skip">Skip to main content</a>
-      <CustomCursor />
       <Navigation />
       <Routes>
         <Route path="/" element={<><Seo {...SEO["/"]} path="/" jsonLd={organisationJsonLd} />{page(<><Hero /><Philosophy /><Pillars /><Labs /><Coaching /><Learning /><HRConsulting /><About /><Insights /><Contact /></>)}</>} />

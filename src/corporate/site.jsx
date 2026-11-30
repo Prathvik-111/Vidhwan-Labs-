@@ -39,56 +39,6 @@ export function Wordmark({ dark = false }) {
   );
 }
 
-export function CustomCursor() {
-  useEffect(() => {
-    if (!window.matchMedia("(pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-
-    const cursor = document.createElement("div");
-    cursor.className = "custom-cursor";
-    cursor.innerHTML = '<span class="cursor-ring"></span><span class="cursor-core"></span><span class="cursor-hand">⌖</span>';
-    document.body.appendChild(cursor);
-
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
-    let frame = 0;
-
-    const move = (event) => {
-      x = event.clientX;
-      y = event.clientY;
-      if (!frame) frame = requestAnimationFrame(() => {
-        cursor.style.transform = `translate3d(${x}px,${y}px,0)`;
-        frame = 0;
-      });
-    };
-    const updateTarget = (event) => {
-      const target = event.target.closest("a, button, [role='button'], input, select, textarea");
-      const isText = event.target.closest("input, textarea, [contenteditable='true']");
-      cursor.classList.toggle("cursor-interactive", Boolean(target));
-      cursor.classList.toggle("cursor-card", Boolean(event.target.closest(".pillar-card, .hr-service, .article-card, .skill-card")));
-      cursor.classList.toggle("cursor-text", Boolean(isText));
-    };
-    const click = (event) => {
-      const ripple = document.createElement("span");
-      ripple.className = "cursor-ripple";
-      ripple.style.left = `${event.clientX}px`;
-      ripple.style.top = `${event.clientY}px`;
-      document.body.appendChild(ripple);
-      window.setTimeout(() => ripple.remove(), 650);
-    };
-
-    window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerover", updateTarget, { passive: true });
-    window.addEventListener("pointerdown", click, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerover", updateTarget);
-      window.removeEventListener("pointerdown", click);
-      cursor.remove();
-    };
-  }, []);
-  return null;
-}
-
 export function Button({ children, href, secondary = false, onClick, className = "" }) {
   const Tag = href ? "a" : "button";
   const handlePointerMove = (event) => {
