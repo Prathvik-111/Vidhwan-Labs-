@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, ApiError, clearApiState, setApiContext, setUnauthenticatedHandler } from "../../services/apiClient.js";
+import { api, ApiError, clearAccessToken, clearApiState, setApiContext, setUnauthenticatedHandler } from "../../services/apiClient.js";
 import { applyLocale, chosenLocaleThisSession, forgetChosenLocale } from "../i18n.js";
 
 const SessionContext = createContext(null);
@@ -40,6 +40,7 @@ export function SessionProvider({ children }) {
   const role = membership?.role ?? null;
 
   const signOutLocally = useCallback((reason = null) => {
+    clearAccessToken();
     clearApiState();
     drafts.clear();
     statusRef.current = "anonymous";
@@ -118,17 +119,17 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(() => ({
     ...state, role, membership, activeTenantId, activePackId, learnerPacks, manifest, packsLoaded,
+    // The sign-in response carries a token and a summary; the full profile (onboarding state, PIN, text size)
+    // always comes from /me so a fresh sign-in and a page reload see exactly the same user.
     async login(email, password) {
       const { data } = await api.post("auth/login", { email, password }, { tenant: false });
       clearApiState();
-      acceptMe(data);
-      return data;
+      return (await loadMe()) ?? data;
     },
     async loginWithCode(email, code) {
       const { data } = await api.post("auth/otp/verify", { email, code }, { tenant: false });
       clearApiState();
-      acceptMe(data);
-      return data;
+      return (await loadMe()) ?? data;
     },
     /** Signup never starts a session: the account must confirm its email first (status "verification_required"),
      *  or, for an invite pinned to this address, sign in (status "registered"). */

@@ -82,13 +82,24 @@ export function invalidate(prefix) {
   for (const key of [...cache.keys()]) if (key.startsWith(scoped)) cache.delete(key);
 }
 
+// ---------------------------------------------------------------- access token (memory only)
+// The API authenticates with a short-lived Bearer token returned in the body of login / OTP / refresh.
+// It is kept in memory only (never storage, so injected scripts cannot lift it from there); after a
+// reload the first 401 triggers a refresh through the httpOnly refresh cookie, which issues a new one.
+let accessToken = null;
+export function setAccessToken(token) { accessToken = typeof token === "string" && token ? token : null; }
+export function clearAccessToken() { accessToken = null; }
+function rememberToken(data) { if (typeof data?.accessToken === "string") setAccessToken(data.accessToken); }
+
 // ---------------------------------------------------------------- refresh (single flight)
 let refreshing = null;
 async function refreshOnce() {
   refreshing ??= (async () => {
     const doFetch = await getFetch();
-    const response = await doFetch(buildUrl("auth/refresh"), { method: "POST", credentials: "include", headers: { "X-Request-Id": `web-${uuid()}`, "Idempotency-Key": `refresh-${uuid()}` } });
-    return response.ok;
+    const response = await doFetch(buildUrl("auth/refresh"), { method: "POST", credentials: "include", headers: { Accept: "application/json", "X-Request-Id": `web-${uuid()}`, "Idempotency-Key": `refresh-${uuid()}` } });
+    if (!response.ok) { clearAccessToken(); return false; }
+    try { rememberToken((await response.json())?.data); } catch { /* body is optional for cookie-only backends */ }
+    return true;
   })().finally(() => { refreshing = null; });
   return refreshing;
 }
@@ -111,6 +122,7 @@ export async function apiRequest(path, options = {}) {
   const requestId = `web-${uuid()}`;
   const headers = new Headers({ Accept: "application/json", "X-Request-Id": requestId });
   if (tenant && context.tenantId) headers.set("X-Tenant-Id", context.tenantId);
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   if (upper !== "GET") headers.set("Idempotency-Key", idempotencyKey ?? uuid());
   const isBinary = body instanceof ArrayBuffer || (typeof Blob !== "undefined" && body instanceof Blob);
   if (body !== undefined && !isBinary) headers.set("Content-Type", "application/json");
@@ -170,6 +182,7 @@ export async function apiRequest(path, options = {}) {
     throw apiError;
   }
 
+  if (String(path).startsWith("auth/")) rememberToken(payload?.data);
   return { data: payload?.data ?? null, meta: payload?.meta ?? { requestId }, status: response.status };
 }
 
