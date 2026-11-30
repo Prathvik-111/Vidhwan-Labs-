@@ -1,5 +1,7 @@
 """Create the first platform admin.  python scripts/create_platform_admin.py you@example.com   (asks for password)"""
-import asyncio, getpass, pathlib, sys
+import asyncio, getpass, os, pathlib, sys
+
+import asyncpg
 from uuid import uuid4
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
@@ -23,12 +25,17 @@ async def create_platform_admin(email: str, password: str):
 
 async def main():
     email = sys.argv[1]
-    pw = getpass.getpass("Password (min 10 chars): ")
+    # ADMIN_PASSWORD lets setup scripts pass it without a terminal prompt (never put it on the command line).
+    pw = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Password (min 10 chars): ")
     if len(pw) < 10:
         sys.exit("password too short")
     await db.init_pool()
-    print("created platform admin", await create_platform_admin(email, pw))
-    await db.close_pool()
+    try:
+        print("created platform admin", await create_platform_admin(email, pw))
+    except asyncpg.UniqueViolationError:
+        print(f"platform admin {email} already exists (unchanged)")
+    finally:
+        await db.close_pool()
 
 
 if __name__ == "__main__":
