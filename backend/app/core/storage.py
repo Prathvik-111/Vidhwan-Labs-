@@ -90,3 +90,22 @@ def read_object(storage_key: str) -> bytes:
         return boto3.client("s3", **kwargs).get_object(
             Bucket=s.s3_bucket, Key=storage_key)["Body"].read()
     return local_storage_path(storage_key).read_bytes()
+
+
+def write_object(storage_key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
+    """Server-side write (uploads that went through the API after scanning)."""
+    s = get_settings()
+    if s.object_storage_backend == "s3":
+        import boto3
+        kwargs = {
+            "aws_access_key_id": s.s3_access_key,
+            "aws_secret_access_key": s.s3_secret_key,
+            "region_name": s.s3_region,
+        }
+        if s.s3_endpoint_url:
+            kwargs["endpoint_url"] = s.s3_endpoint_url
+        boto3.client("s3", **kwargs).put_object(Bucket=s.s3_bucket, Key=storage_key, Body=data, ContentType=content_type)
+        return
+    path = local_storage_path(storage_key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)

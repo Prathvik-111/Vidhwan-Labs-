@@ -4,14 +4,14 @@ import io
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
-from fastapi import Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ...core import db
 from ...core.deps import Ctx, require_roles
 from ...core.envelope import ok
+from ...core.errors import err
 
 router = APIRouter(prefix="", tags=["coach"])
 

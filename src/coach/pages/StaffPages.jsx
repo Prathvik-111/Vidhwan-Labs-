@@ -292,7 +292,7 @@ export function AdminAuditPage() {
         {!audit.data ? <Skeleton lines={6} /> : audit.data.length === 0 ? <EmptyState title={t("admin.noAudit")} /> : (
           <div className="vc-table-wrap"><table className="vc-table">
             <thead><tr><th scope="col">{t("admin.when")}</th><th scope="col">{t("admin.actor")}</th><th scope="col">{t("admin.action")}</th><th scope="col">{t("admin.target")}</th><th scope="col">{t("admin.outcome")}</th></tr></thead>
-            <tbody>{audit.data.map((row) => <tr key={row.id}><td>{new Date(row.at).toLocaleString(i18n.language)}</td><td>{row.actorName} <span className="vc-hint">({row.actorRole ? t(`roles.${row.actorRole}`) : "—"})</span></td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
+            <tbody>{audit.data.map((row) => <tr key={row.id}><td>{new Date(row.at).toLocaleString(i18n.language)}</td><td>{row.actorName}{row.actorRole && <> <span className="vc-hint">({t(`roles.${row.actorRole}`)})</span></>}</td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
           </table></div>
         )}
         <div className="vc-form-actions">
