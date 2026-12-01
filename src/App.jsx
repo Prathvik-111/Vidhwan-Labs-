@@ -532,7 +532,7 @@ function Navigation() {
   const location = useLocation();
   const links = [
     ["About us", "about", "/about"], ["AI solutions", "labs", "/labs"], ["Learning", "learning", "/learning"],
-    ["HR consulting", "hr", "/hr"], ["Insights", "insights", "/insights"],
+    ["HR consulting", "hr", "/hr-consulting"], ["Insights", "insights", "/insights"],
   ];
 
   useEffect(() => {
@@ -560,10 +560,11 @@ function Navigation() {
             <a key={id} href={route} className={location.pathname === route ? "nav-active" : active === id ? "nav-active" : ""}>{label}</a>
           ))}
           <a href="/contact" className={location.pathname === "/contact" ? "nav-active" : active === "contact" ? "nav-active" : ""}>Contact us</a>
+          <a href="/login" className="nav-cta" style={{ marginLeft: "6px", padding: "6px 12px", fontSize: "11px" }}>Login / Sign up</a>
           <div className="nav-dropdown">
             <a href="/#pillars" className="nav-dropdown-trigger">What we do <ChevronDown size={13} /></a>
             <div className="dropdown-panel">
-              {pillars.map(({ title, id, icon: Icon }) => <a key={id} href={id === "labs" ? "/labs" : id === "learning" ? "/learning" : "/hr"}><Icon size={16} />{title}<ArrowUpRight size={14} /></a>)}
+              {pillars.map(({ title, id, icon: Icon }) => <a key={id} href={id === "labs" ? "/labs" : id === "learning" ? "/learning" : "/hr-consulting"}><Icon size={16} />{title}<ArrowUpRight size={14} /></a>)}
             </div>
           </div>
         </div>

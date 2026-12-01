@@ -431,3 +431,4 @@ section[id] { scroll-margin-top: 80px; }
 .code-actions button:disabled:last-child{color:#526c79;border:1px solid #dfe7e9;background:#fff}
 .coding-hint{margin-bottom:0;padding:9px 10px;border-left:2px solid #159c87;background:#f4faf8}
 .coach-demo-note{margin:0;padding:11px 18px;border-bottom:1px solid #edf1f2;color:#718695;background:#fbfcfc;font-size:9px}
+.offline-banner { position: relative; z-index: 999; padding: 10px; text-align: center; background: #b08333; color: #fff; font-size: 11px; font-weight: 700; }
