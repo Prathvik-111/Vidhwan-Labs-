@@ -6,3 +6,8 @@ dist/
 .DS_Store
 Thumbs.db
 README-local-backup.md
+
+# test output
+test-results/
+playwright-report/
+dev-dist/

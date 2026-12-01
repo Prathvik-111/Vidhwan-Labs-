@@ -17,7 +17,7 @@ export const pillars = [
     number: "01",
     title: "AI & Technology Innovation",
     eyebrow: "VIDHWAN LABS",
-    copy: "We turn emerging technology into thoughtful, intelligent experiences that move people forward.",
+    copy: "Through Vidhwan Labs, we develop AI-powered applications and intelligent digital experiences, especially for student development.",
     icon: BrainCircuit,
     tone: "blue",
     tags: ["AI applications", "Intelligent experiences", "Emerging tech"],
@@ -25,9 +25,9 @@ export const pillars = [
   },
   {
     number: "02",
-    title: "Learning & development",
+    title: "Learning & Development",
     eyebrow: "GROW WITH PURPOSE",
-    copy: "We help learners build practical skills, confidence and the curiosity to keep growing.",
+    copy: "We equip students with emerging technology skills, practical projects, problem-solving and design thinking.",
     icon: GraduationCap,
     tone: "teal",
     tags: ["Technical training", "Future-ready skills", "Career readiness"],
@@ -35,9 +35,9 @@ export const pillars = [
   },
   {
     number: "03",
-    title: "HR consulting",
+    title: "HR Consulting",
     eyebrow: "PEOPLE, BETTER SUPPORTED",
-    copy: "We help organisations build clearer people processes and more considered employee experiences.",
+    copy: "We help organisations streamline HR operations, strengthen people practices and make informed HR technology decisions.",
     icon: BriefcaseBusiness,
     tone: "violet",
     tags: ["HR operations", "Talent acquisition", "HRMS advisory"],
@@ -52,37 +52,30 @@ export const coachingTracks = [
   { id: "wellbeing", number: "04", name: "Wellbeing & habits", detail: "A thoughtful idea for tomorrow", icon: Sparkles, color: "#d18b53", future: true, modules: ["Future concept", "In development"] },
 ];
 
-export const courseTopics = ["Artificial Intelligence & GenAI", "Machine Learning & Deep Learning", "Python Programming", "Prompt Engineering", "Large Language Models", "Data Analytics", "Emerging Technology Trends"];
+export const courseTopics = ["Artificial Intelligence and Generative AI", "Machine Learning and Deep Learning", "Python Programming and AI Application Development", "Prompt Engineering, Large Language Models and AI Tools", "Data Analytics and Intelligent Applications", "Emerging Technology Trends"];
 
 export const thinkingSkills = [
-  { label: "Design thinking", icon: Compass, text: "Understand people, then imagine better possibilities." },
-  { label: "Problem solving", icon: CircleHelp, text: "Turn complex challenges into clear next steps." },
-  { label: "Critical thinking", icon: Search, text: "Question assumptions. Make considered decisions." },
-  { label: "Logical thinking", icon: Layers3, text: "Connect ideas and build sound reasoning." },
-  { label: "Creative thinking", icon: Lightbulb, text: "Make room for original ideas and new angles." },
+  { label: "Design thinking", icon: Compass, text: "Understand users, identify meaningful problems and develop human-centred solutions." },
+  { label: "Problem solving", icon: CircleHelp, text: "Break complex challenges into manageable components and develop structured solutions." },
+  { label: "Critical thinking", icon: Search, text: "Question assumptions, evaluate information and make informed decisions." },
+  { label: "Logical & analytical thinking", icon: Layers3, text: "Identify patterns, reason systematically and approach unfamiliar challenges." },
+  { label: "Creative thinking & innovation", icon: Lightbulb, text: "Encourage experimentation, out-of-the-box ideas and unconventional approaches." },
 ];
 
 export const hrServices = [
-  ["HR Process Consulting", "Bring clarity and consistency to the way people processes work.", "process"],
-  ["HRMS Advisory", "Make more informed decisions about HR systems and workflows.", "systems"],
-  ["Recruitment & Talent", "Create a more thoughtful, structured approach to hiring.", "talent"],
-  ["Employee Lifecycle", "Support people with considered processes at every stage.", "lifecycle"],
-  ["Payroll Advisory", "Improve the clarity and coordination of payroll operations.", "payroll"],
-  ["Policies & Performance", "Build practical frameworks that help teams do their best work.", "performance"],
-];
-
-export const insightArticles = [
-  { category: "AI & Technology", read: "5 min read", title: "Making AI feel more human: the experience matters", excerpt: "A useful AI experience starts with the people it is meant to help.", color: "article-blue" },
-  { category: "Student Development", read: "4 min read", title: "Confidence is a skill you can practise", excerpt: "Small, consistent moments of practice can change how learners show up.", color: "article-teal" },
-  { category: "Problem Solving & Innovation", read: "6 min read", title: "Curiosity is a surprisingly practical tool", excerpt: "Better questions make space for better answers and unexpected ideas.", color: "article-orange" },
-  { category: "HR & Workplace", read: "5 min read", title: "Designing people processes around real people", excerpt: "The best process is one that makes the human experience clearer.", color: "article-violet" },
-  { category: "Projects & Events", read: "3 min read", title: "Learning by building: a sample project story", excerpt: "A sample story about turning a classroom concept into a small prototype.", color: "article-blue" },
+  ["HR Process Consulting", "Review existing HR processes, identify operational gaps and develop structured workflows.", "process"],
+  ["HRMS Advisory & Implementation Support", "Help organisations evaluate, select and adopt HR technology platforms based on business requirements.", "systems"],
+  ["Recruitment & Talent Acquisition", "Support structured recruitment practices and talent acquisition processes.", "talent"],
+  ["Employee Lifecycle Management", "Improve onboarding, documentation, employee records, transfers and separation processes.", "lifecycle"],
+  ["Payroll & HR Operations Advisory", "Review payroll processes, HR administration and operational coordination.", "payroll"],
+  ["HR Policies & Documentation", "Assist with HR policies, employee handbooks, SOPs and process documentation.", "process"],
+  ["Performance & Employee Engagement", "Support performance management frameworks and employee engagement initiatives.", "performance"],
 ];
 
 export const companyValues = [
-  ["Innovation", "Stay open to a better way."],
-  ["Integrity", "Do the right thing, thoughtfully."],
-  ["Learning", "Keep asking. Keep growing."],
-  ["Empowerment", "Help people find their potential."],
-  ["Impact", "Make the work mean something."],
+  ["Innovation", "Continuously explore better ways of solving problems."],
+  ["Integrity", "Act with transparency, accountability and responsibility."],
+  ["Learning", "Embrace curiosity, experimentation and continuous improvement."],
+  ["Empowerment", "Unlock the potential of individuals and organisations."],
+  ["Impact", "Create measurable value through meaningful work."],
 ];

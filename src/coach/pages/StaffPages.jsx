@@ -1,0 +1,305 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useSession } from "../state/session.jsx";
+import { useApiQuery, useDocumentTitle } from "../state/hooks.js";
+import { api } from "../../services/apiClient.js";
+import { can } from "../../shared/permissions.js";
+import { pickText } from "../i18n.js";
+import { Button, Card, ConfidenceBadge, EmptyState, ErrorBanner, Notice, PageHeader, ProgressBar, Skeleton, StatusPill } from "../components/ui.jsx";
+import { DataTableExport } from "../components/DataTableExport.jsx";
+import { PageError } from "../components/Guards.jsx";
+
+const formatMoney = (micros, locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format((micros ?? 0) / 1e6);
+const pct = (value) => (value === null || value === undefined ? "—" : `${Math.round(value * 100)}%`);
+
+function usePackTopicName(packId) {
+  const { i18n } = useTranslation();
+  const manifest = useApiQuery(`manifest:${packId}`, `packs/${packId}/manifest`, { enabled: Boolean(packId) });
+  return (code) => {
+    const node = manifest.data?.taxonomy.find((item) => item.code === code);
+    return node ? pickText(node.translations, i18n.language, manifest.data.defaultLanguage) : code;
+  };
+}
+
+// ---------------------------------------------------------------- coach
+export function CoachDashboardPage() {
+  const { t } = useTranslation();
+  useDocumentTitle(t("nav.coach"));
+  const { membership, role } = useSession();
+  const cohorts = useApiQuery("coach:cohorts", "coach/cohorts");
+  const [cohortId, setCohortId] = useState(null);
+  const packId = membership?.enabledPacks[0]?.packId;
+  const [packChoice, setPackChoice] = useState(null);
+  const activePack = packChoice ?? packId;
+  const topicName = usePackTopicName(activePack);
+
+  useEffect(() => { if (!cohortId && cohorts.data?.length) setCohortId(cohorts.data[0].id); }, [cohorts.data, cohortId]);
+  const summary = useApiQuery(`coach:summary:${cohortId}:${activePack}`, `coach/cohorts/${cohortId}/summary`, { query: { packId: activePack }, enabled: Boolean(cohortId && activePack) });
+
+  if (cohorts.error) return <PageError error={cohorts.error} onRetry={cohorts.refetch} />;
+  const data = summary.data;
+  const maxBin = Math.max(1, ...(data?.distribution.map((bin) => bin.count) ?? [1]));
+  return (
+    <div className="generic-platform role-dashboard">
+      <PageHeader kicker={t("coach.kicker")} title={t("coach.title")}>
+        {cohortId && <DataTableExport endpoint="coach/reports/export" body={{ cohortId, packId: activePack, format: "csv" }} allowed={can(role, "coach.reports.export")} />}
+      </PageHeader>
+      <p className="generic-subtitle">{t("coach.subtitle")}</p>
+      {!cohorts.data ? <Skeleton lines={5} /> : cohorts.data.length === 0 ? <EmptyState title={t("coach.noCohorts")}>{t("coach.noCohortsBody")}</EmptyState> : (
+        <>
+          <div className="vc-filters">
+            <label>{t("coach.cohort")}<select value={cohortId ?? ""} onChange={(event) => setCohortId(event.target.value)}>{cohorts.data.map((cohort) => <option key={cohort.id} value={cohort.id}>{cohort.name}</option>)}</select></label>
+            {membership.enabledPacks.length > 1 && <label>{t("coach.pack")}<select value={activePack} onChange={(event) => setPackChoice(event.target.value)}>{membership.enabledPacks.map((pack) => <option key={pack.packId} value={pack.packId}>{pickText(pack.displayName, "en")}</option>)}</select></label>}
+          </div>
+          <ErrorBanner error={summary.error} onRetry={summary.refetch} />
+          {!data ? <Skeleton lines={6} /> : (
+            <>
+              <div className="role-metrics">
+                <div><span>{t("coach.learners")}</span><strong>{data.learnerCount}</strong></div>
+                <div><span>{t("coach.planCompletion")}</span><strong>{pct(data.planCompletion7d)}</strong></div>
+                <div><span>{t("coach.needsSupport")}</span><strong>{data.needsSupport.length}</strong></div>
+                <div><span>{t("coach.topicsTracked")}</span><strong>{data.topicAverages.filter((topic) => topic.average !== null).length}</strong></div>
+              </div>
+              <div className="role-content-grid">
+                <Card kicker={t("coach.distributionKicker")} title={t("coach.distribution")} className="role-chart">
+                  <div className="role-bars" role="img" aria-label={t("coach.distributionAria", { values: data.distribution.map((bin) => `${bin.range}: ${bin.count}`).join(", ") })}>
+                    {data.distribution.map((bin) => <div key={bin.range}><i style={{ height: `${(bin.count / maxBin) * 100}%` }} /><span>{bin.range}</span></div>)}
+                  </div>
+                  <p className="vc-hint">{t("coach.noLeaderboard")}</p>
+                </Card>
+                <Card kicker={t("coach.followUp")} title={t("coach.needsSupport")} className="role-list">
+                  {data.needsSupport.length === 0 ? <p className="vc-hint">{t("coach.nobody")}</p> : data.needsSupport.map((learner) => (
+                    <div className="role-row vc-support-row" key={learner.learnerId}><strong>{learner.displayName}</strong><em>{learner.reasons.map((reason) => t(`coach.reason.${reason.code}`, { count: reason.count, threshold: reason.threshold, value: reason.value })).join(" · ")}</em></div>
+                  ))}
+                  <p className="vc-hint">{t("coach.rule", { below: data.supportRule.mastery_below, count: data.supportRule.min_weak_topics, completion: Math.round(data.supportRule.plan_completion_below * 100) })}</p>
+                </Card>
+              </div>
+              <Card kicker={t("coach.topicsKicker")} title={t("coach.topicAverages")}>
+                <table className="vc-table"><thead><tr><th scope="col">{t("progress.topic")}</th><th scope="col">{t("coach.average")}</th><th scope="col">{t("coach.learnersWithData")}</th></tr></thead>
+                  <tbody>{data.topicAverages.map((topic) => <tr key={topic.node}><th scope="row">{topicName(topic.node)}</th><td>{topic.average === null ? "—" : <><ProgressBar value={topic.average} label={topicName(topic.node)} /> {topic.average}%</>}</td><td>{topic.learners}</td></tr>)}</tbody>
+                </table>
+              </Card>
+              <Card kicker={t("coach.learnersKicker")} title={t("coach.learnerTable")}>
+                <table className="vc-table"><thead><tr><th scope="col">{t("coach.learner")}</th><th scope="col">{t("coach.scoreOrLevel")}</th><th scope="col">{t("progress.confidence")}</th><th scope="col">{t("progress.weakTitle")}</th><th scope="col">{t("coach.planCompletion")}</th></tr></thead>
+                  <tbody>{data.learners.map((learner) => <tr key={learner.learnerId}><th scope="row">{learner.displayName}</th><td>{learner.level ?? (learner.score === null ? "—" : `${Math.round(learner.score)}%`)}</td><td><ConfidenceBadge confidence={learner.confidence} /></td><td>{learner.weakTopics.map(topicName).join(", ") || "—"}</td><td>{pct(learner.planCompletion7d)}</td></tr>)}</tbody>
+                </table>
+                <p className="vc-hint">{t("coach.indicatorNote")}</p>
+              </Card>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- admin overview
+export function AdminOverviewPage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.admin"));
+  const usage = useApiQuery("admin:usage:30", "admin/usage", { query: { days: 30 } });
+  const tenants = useApiQuery("admin:tenants", "admin/tenants");
+  if (usage.error) return <PageError error={usage.error} onRetry={usage.refetch} />;
+  const data = usage.data;
+  const flagged = data?.budgets.filter((budget) => budget.flag === "at_risk" || budget.flag === "exceeded") ?? [];
+  return (
+    <div className="generic-platform role-dashboard">
+      <PageHeader kicker={t("admin.kicker")} title={t("admin.title")} />
+      {flagged.map((budget) => <Notice key={budget.tenantId} tone="warn">{t(`admin.budgetFlag.${budget.flag}`, { tenant: budget.tenantName, projected: formatMoney(budget.projectedMicros, i18n.language), budget: formatMoney(budget.budgetMicros, i18n.language) })}</Notice>)}
+      {!data ? <Skeleton lines={6} /> : (
+        <>
+          <div className="role-metrics">
+            <div><span>{t("admin.tenants")}</span><strong>{tenants.data?.length ?? "—"}</strong></div>
+            <div><span>{t("admin.aiCalls")}</span><strong>{data.totals.calls.toLocaleString(i18n.language)}</strong></div>
+            <div><span>{t("admin.cacheHitRate")}</span><strong>{pct(data.totals.cacheHitRate)}</strong></div>
+            <div><span>{t("admin.cost30")}</span><strong>{formatMoney(data.totals.costMicros, i18n.language)}</strong></div>
+          </div>
+          <div className="vc-two-col">
+            <Card title={t("admin.quickLinks")}>
+              <ul className="vc-list"><li><Link to="/app/admin/tenants">{t("nav.adminTenants")}</Link></li><li><Link to="/app/admin/packs">{t("nav.adminPacks")}</Link></li><li><Link to="/app/admin/usage">{t("nav.adminUsage")}</Link></li><li><Link to="/app/admin/audit">{t("nav.adminAudit")}</Link></li></ul>
+            </Card>
+            <Card title={t("admin.budgets")}>
+              {data.budgets.map((budget) => (
+                <div key={budget.tenantId} className="vc-budget">
+                  <div><strong>{budget.tenantName}</strong> <StatusPill status={budget.flag}>{t(`admin.flag.${budget.flag}`)}</StatusPill></div>
+                  {budget.budgetMicros && <ProgressBar value={(budget.spentMicros / budget.budgetMicros) * 100} label={budget.tenantName} color={budget.flag === "ok" ? undefined : "#b08333"} />}
+                  <p className="vc-hint">{t("admin.spentOf", { spent: formatMoney(budget.spentMicros, i18n.language), budget: budget.budgetMicros ? formatMoney(budget.budgetMicros, i18n.language) : "—", projected: formatMoney(budget.projectedMicros, i18n.language) })}</p>
+                </div>
+              ))}
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function AdminTenantsPage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.adminTenants"));
+  const { role } = useSession();
+  const tenants = useApiQuery("admin:tenants", "admin/tenants");
+  const [error, setError] = useState(null);
+  const setStatus = async (tenant, status) => {
+    try { await api.patch(`admin/tenants/${tenant.id}`, { status }); tenants.refetch(); } catch (caught) { setError(caught); }
+  };
+  if (tenants.error) return <PageError error={tenants.error} onRetry={tenants.refetch} />;
+  return (
+    <div className="generic-platform">
+      <PageHeader kicker={t("admin.kicker")} title={t("nav.adminTenants")} />
+      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      <Card>
+        {!tenants.data ? <Skeleton lines={4} /> : (
+          <table className="vc-table">
+            <thead><tr><th scope="col">{t("admin.tenant")}</th><th scope="col">{t("admin.type")}</th><th scope="col">{t("admin.status")}</th><th scope="col">{t("admin.packs")}</th><th scope="col">{t("coach.learners")}</th><th scope="col">{t("admin.budget")}</th>{role === "platform_admin" && <th scope="col">{t("admin.actions")}</th>}</tr></thead>
+            <tbody>{tenants.data.map((tenant) => (
+              <tr key={tenant.id}>
+                <th scope="row">{tenant.name}</th><td>{t(`admin.tenantType.${tenant.type}`)}</td><td><StatusPill status={tenant.status}>{t(`admin.tenantStatus.${tenant.status}`)}</StatusPill></td>
+                <td>{tenant.enabledPacks.join(", ")}</td><td>{tenant.learnerCount}</td><td>{tenant.budgetMonthlyMicros ? formatMoney(tenant.budgetMonthlyMicros, i18n.language) : "—"}</td>
+                {role === "platform_admin" && <td>{tenant.status === "active" ? <button type="button" className="vc-link-btn" onClick={() => setStatus(tenant, "suspended")}>{t("admin.suspend")}</button> : <button type="button" className="vc-link-btn" onClick={() => setStatus(tenant, "active")}>{t("admin.reactivate")}</button>}</td>}
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+        <p className="vc-hint">{t(role === "platform_admin" ? "admin.platformScope" : "admin.tenantScope")}</p>
+      </Card>
+    </div>
+  );
+}
+
+export function AdminPacksPage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.adminPacks"));
+  const { role, activeTenantId } = useSession();
+  const packs = useApiQuery("admin:packs", "admin/packs");
+  const [error, setError] = useState(null);
+  const [manifestText, setManifestText] = useState("");
+  const [validation, setValidation] = useState(null);
+  const [pending, setPending] = useState(null);
+  const toggle = async (pack) => {
+    setPending(pack.packId);
+    try { await api.post(`admin/tenants/${activeTenantId}/packs/${pack.packId}`, { enabled: !pack.enabledForTenant }); packs.refetch(); } catch (caught) { setError(caught); } finally { setPending(null); }
+  };
+  const lifecycle = async (pack, version, status) => {
+    try { await api.post(`admin/packs/${pack.packId}/versions/${version}/status`, { status }); packs.refetch(); } catch (caught) { setError(caught); }
+  };
+  const validate = async () => {
+    setValidation(null);
+    let manifest;
+    try { manifest = JSON.parse(manifestText); } catch { setValidation({ valid: false, errors: [{ path: "$", message: t("admin.invalidJson") }] }); return; }
+    try { setValidation((await api.post("admin/packs/validate", { manifest })).data); } catch (caught) { setError(caught); }
+  };
+  if (packs.error) return <PageError error={packs.error} onRetry={packs.refetch} />;
+  return (
+    <div className="generic-platform">
+      <PageHeader kicker={t("admin.kicker")} title={t("nav.adminPacks")} />
+      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      <Card>
+        {!packs.data ? <Skeleton lines={4} /> : (
+          <table className="vc-table">
+            <thead><tr><th scope="col">{t("admin.pack")}</th><th scope="col">{t("admin.safety")}</th><th scope="col">{t("admin.versions")}</th><th scope="col">{t("admin.contentReview")}</th><th scope="col">{t("admin.enabledHere")}</th></tr></thead>
+            <tbody>{packs.data.map((pack) => (
+              <tr key={pack.packId}>
+                <th scope="row">{pickText(pack.displayName, i18n.language)}<br /><code>{pack.packId}</code></th>
+                <td>{t(`admin.safetyProfile.${pack.safetyProfile}`)}</td>
+                <td>{pack.versions.map((version) => (
+                  <div key={version.version}>v{version.version} <StatusPill status={version.status}>{t(`admin.packStatus.${version.status}`)}</StatusPill>
+                    {role === "platform_admin" && version.status === "published" && <button type="button" className="vc-link-btn" onClick={() => lifecycle(pack, version.version, "retired")}>{t("admin.retire")}</button>}
+                  </div>
+                ))}</td>
+                <td>{t("admin.questions", { count: pack.questionCount })}<br /><span className="vc-hint">{pack.contentReview}</span></td>
+                <td><label className="vc-check"><input type="checkbox" checked={pack.enabledForTenant} disabled={pending === pack.packId} onChange={() => toggle(pack)} /><span className="vc-sr">{t("admin.enabledHere")}</span></label></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </Card>
+      <Card title={t("admin.validateTitle")}>
+        <p className="vc-hint">{t("admin.validateBody")}</p>
+        <label className="vc-sr" htmlFor="manifest-json">{t("admin.manifestJson")}</label>
+        <textarea id="manifest-json" className="vc-code-input" rows={8} spellCheck={false} value={manifestText} onChange={(event) => setManifestText(event.target.value)} placeholder='{"schema_version": "1.0", ...}' />
+        <div className="vc-form-actions"><Button variant="secondary" onClick={validate} disabled={!manifestText.trim()}>{t("admin.validate")}</Button></div>
+        {validation && (validation.valid ? <Notice tone="success">{t("admin.valid")}</Notice> : <div className="vc-error-summary" role="alert"><strong>{t("admin.invalid", { count: validation.errors.length })}</strong><ul>{validation.errors.map((item, index) => <li key={index}><code>{item.path}</code>: {item.message}</li>)}</ul></div>)}
+      </Card>
+    </div>
+  );
+}
+
+export function AdminUsagePage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.adminUsage"));
+  const [days, setDays] = useState(30);
+  const [tenantId, setTenantId] = useState("");
+  const tenants = useApiQuery("admin:tenants", "admin/tenants");
+  const usage = useApiQuery(`admin:usage:${days}:${tenantId}`, "admin/usage", { query: { days, tenantId } });
+  if (usage.error) return <PageError error={usage.error} onRetry={usage.refetch} />;
+  const data = usage.data;
+  const maxDay = Math.max(1, ...(data?.byDay.map((row) => row.costMicros) ?? [1]));
+  const table = (rows, labelFn) => (
+    <table className="vc-table">
+      <thead><tr><th scope="col">{t("admin.group")}</th><th scope="col">{t("admin.aiCalls")}</th><th scope="col">{t("admin.tokens")}</th><th scope="col">{t("admin.cacheHitRate")}</th><th scope="col">{t("admin.limitHits")}</th><th scope="col">{t("admin.activeLearners")}</th><th scope="col">{t("admin.cost")}</th></tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.key}><th scope="row">{labelFn(row)}</th><td>{row.calls}</td><td>{(row.inputTokens + row.outputTokens).toLocaleString(i18n.language)}</td><td>{pct(row.cacheHitRate)}</td><td>{row.limitHits}</td><td>{row.activeLearners}</td><td>{formatMoney(row.costMicros, i18n.language)}</td></tr>)}</tbody>
+    </table>
+  );
+  return (
+    <div className="generic-platform">
+      <PageHeader kicker={t("admin.kicker")} title={t("nav.adminUsage")}>
+        <DataTableExport endpoint="admin/usage/export" body={{ tenantId: tenantId || null }} label={t("admin.exportMonthly")} />
+      </PageHeader>
+      <div className="vc-filters">
+        <label>{t("admin.window")}<select value={days} onChange={(event) => setDays(Number(event.target.value))}>{[7, 30, 90].map((value) => <option key={value} value={value}>{t("admin.days", { count: value })}</option>)}</select></label>
+        {tenants.data?.length > 1 && <label>{t("admin.tenant")}<select value={tenantId} onChange={(event) => setTenantId(event.target.value)}><option value="">{t("admin.allTenants")}</option>{tenants.data.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}</select></label>}
+      </div>
+      {!data ? <Skeleton lines={8} /> : (
+        <div className="vc-stack">
+          <div className="role-metrics">
+            <div><span>{t("admin.aiCalls")}</span><strong>{data.totals.calls.toLocaleString(i18n.language)}</strong></div>
+            <div><span>{t("admin.cacheHitRate")}</span><strong>{pct(data.totals.cacheHitRate)}</strong></div>
+            <div><span>{t("admin.limitHits")}</span><strong>{data.totals.limitHits}</strong></div>
+            <div><span>{t("admin.costPerLearner")}</span><strong>{formatMoney(data.totals.costPerActiveLearnerMicros, i18n.language)}</strong></div>
+          </div>
+          <Card kicker={t("admin.byDayKicker")} title={t("admin.byDay")}>
+            <div className="role-bars vc-day-bars" role="img" aria-label={t("admin.byDayAria")}>{data.byDay.map((row) => <div key={row.key} title={`${row.key}: ${formatMoney(row.costMicros, i18n.language)}`}><i style={{ height: `${(row.costMicros / maxDay) * 100}%` }} /></div>)}</div>
+            <p className="vc-hint">{t("admin.speechSeconds", { seconds: data.totals.speechSeconds.toLocaleString(i18n.language) })}</p>
+          </Card>
+          <Card title={t("admin.byTenant")}>{table(data.byTenant, (row) => row.label)}</Card>
+          <Card title={t("admin.byPack")}>{table(data.byPack, (row) => row.key)}</Card>
+          <Card title={t("admin.byFeature")}>{table(data.byFeature, (row) => t(`usage.feature.${row.key}`, { defaultValue: row.key }))}</Card>
+          <Card title={t("admin.byModel")}>{table(data.byModel, (row) => row.key)}</Card>
+          <Card title={t("admin.projections")}>
+            <ul className="vc-list">{data.projections.map((row) => <li key={row.learners}>{t("admin.projectionRow", { learners: row.learners.toLocaleString(i18n.language), cost: formatMoney(row.monthlyCostMicros, i18n.language) })}</li>)}</ul>
+            <p className="vc-hint">{t("admin.projectionNote")}</p>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminAuditPage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.adminAudit"));
+  const [cursor, setCursor] = useState(null);
+  const [history, setHistory] = useState([]);
+  const audit = useApiQuery(`admin:audit:${cursor ?? "first"}`, "admin/audit", { query: { limit: 20, cursor } });
+  if (audit.error && audit.error.code !== "INVALID_CURSOR") return <PageError error={audit.error} onRetry={audit.refetch} />;
+  return (
+    <div className="generic-platform">
+      <PageHeader kicker={t("admin.kicker")} title={t("nav.adminAudit")} />
+      {audit.error?.code === "INVALID_CURSOR" && <Notice tone="warn">{t("errors.INVALID_CURSOR")} <button type="button" className="vc-link-btn" onClick={() => { setCursor(null); setHistory([]); }}>{t("admin.restart")}</button></Notice>}
+      <Card>
+        {!audit.data ? <Skeleton lines={6} /> : audit.data.length === 0 ? <EmptyState title={t("admin.noAudit")} /> : (
+          <table className="vc-table">
+            <thead><tr><th scope="col">{t("admin.when")}</th><th scope="col">{t("admin.actor")}</th><th scope="col">{t("admin.action")}</th><th scope="col">{t("admin.target")}</th><th scope="col">{t("admin.outcome")}</th></tr></thead>
+            <tbody>{audit.data.map((row) => <tr key={row.id}><td>{new Date(row.at).toLocaleString(i18n.language)}</td><td>{row.actorName} <span className="vc-hint">({row.actorRole ? t(`roles.${row.actorRole}`) : "—"})</span></td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
+          </table>
+        )}
+        <div className="vc-form-actions">
+          <Button variant="ghost" disabled={!history.length} onClick={() => { const previous = [...history]; const last = previous.pop(); setHistory(previous); setCursor(last ?? null); }}>{t("common.back")}</Button>
+          <Button variant="secondary" disabled={!audit.meta?.nextCursor} onClick={() => { setHistory((current) => [...current, cursor]); setCursor(audit.meta.nextCursor); }}>{t("common.next")}</Button>
+        </div>
+      </Card>
+    </div>
+  );
+}

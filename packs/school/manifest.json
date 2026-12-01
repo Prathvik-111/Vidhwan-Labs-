@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "school",
+  "version": "1.0.0",
+  "status": "published",
+  "display_name": { "en": "Class 10 Maths Revision", "hi": "कक्षा 10 गणित पुनरावृत्ति" },
+  "description": {
+    "en": "Topic-wise revision for Class 10 Mathematics (CBSE), with a revision planner and a subject-limited tutor.",
+    "hi": "कक्षा 10 गणित (CBSE) के लिए विषयवार पुनरावृत्ति, पुनरावृत्ति योजना और विषय-सीमित ट्यूटर के साथ।"
+  },
+  "audience": "school_student",
+  "safety_profile": "minor_safe",
+  "tone": "warm_encouraging",
+  "languages": ["en", "hi"],
+  "default_language": "en",
+  "theme": { "accent": "#159C87" },
+  "goal_types": [
+    { "id": "board_exam_readiness", "label": { "en": "Board exam readiness — Mathematics", "hi": "बोर्ड परीक्षा की तैयारी — गणित" } }
+  ],
+  "taxonomy": [
+    { "code": "real_numbers", "parent_code": null, "type": "domain", "translations": { "en": "Real Numbers", "hi": "वास्तविक संख्याएँ" } },
+    { "code": "real_numbers.euclid", "parent_code": "real_numbers", "type": "topic", "translations": { "en": "Euclid's division algorithm", "hi": "यूक्लिड विभाजन एल्गोरिथ्म" } },
+    { "code": "real_numbers.fta", "parent_code": "real_numbers", "type": "topic", "translations": { "en": "Fundamental Theorem of Arithmetic", "hi": "अंकगणित की आधारभूत प्रमेय" } },
+    { "code": "real_numbers.irrational", "parent_code": "real_numbers", "type": "topic", "translations": { "en": "Irrational numbers", "hi": "अपरिमेय संख्याएँ" } },
+    { "code": "real_numbers.decimals", "parent_code": "real_numbers", "type": "topic", "translations": { "en": "Decimal expansions", "hi": "दशमलव प्रसार" } },
+    { "code": "polynomials", "parent_code": null, "type": "domain", "translations": { "en": "Polynomials", "hi": "बहुपद" } },
+    { "code": "polynomials.zeros", "parent_code": "polynomials", "type": "topic", "translations": { "en": "Zeros of a polynomial", "hi": "बहुपद के शून्यक" } },
+    { "code": "polynomials.relationship", "parent_code": "polynomials", "type": "topic", "translations": { "en": "Zeros and coefficients", "hi": "शून्यक और गुणांक" } },
+    { "code": "polynomials.graphs", "parent_code": "polynomials", "type": "topic", "translations": { "en": "Graphs of polynomials", "hi": "बहुपदों के आलेख" } },
+    { "code": "polynomials.degree", "parent_code": "polynomials", "type": "topic", "translations": { "en": "Degree and types", "hi": "घात और प्रकार" } },
+    { "code": "linear_equations", "parent_code": null, "type": "domain", "translations": { "en": "Pair of Linear Equations", "hi": "दो चरों वाले रैखिक समीकरण युग्म" } },
+    { "code": "linear_equations.graphical", "parent_code": "linear_equations", "type": "topic", "translations": { "en": "Graphical method", "hi": "आलेखीय विधि" } },
+    { "code": "linear_equations.substitution", "parent_code": "linear_equations", "type": "topic", "translations": { "en": "Substitution method", "hi": "प्रतिस्थापन विधि" } },
+    { "code": "linear_equations.elimination", "parent_code": "linear_equations", "type": "topic", "translations": { "en": "Elimination method", "hi": "विलोपन विधि" } },
+    { "code": "linear_equations.consistency", "parent_code": "linear_equations", "type": "topic", "translations": { "en": "Consistency of a pair", "hi": "युग्म की संगतता" } }
+  ],
+  "activities": [
+    { "type": "quiz", "enabled": true, "minutes": 10, "ai_usage": { "feature": "quiz_explanation", "task_tier": "routine", "cached": true }, "safety": { "free_text": false } },
+    { "type": "lesson", "enabled": true, "minutes": 5, "ai_usage": null, "safety": { "free_text": false } },
+    { "type": "conversation", "enabled": true, "minutes": 10, "settings": { "mode": "subject_tutor", "max_turns": 6, "open_chat": false }, "ai_usage": { "feature": "tutor_turn", "task_tier": "routine", "cached": false }, "safety": { "free_text": true, "subject_restricted": true } }
+  ],
+  "assessment": {
+    "template_id": "school_maths_check_v1",
+    "timed": false,
+    "duration_minutes": null,
+    "items_per_topic": 1,
+    "topic_codes": ["real_numbers.euclid", "real_numbers.irrational", "real_numbers.decimals", "polynomials.zeros", "polynomials.relationship", "linear_equations.substitution", "linear_equations.consistency"],
+    "retake": { "min_days_between": 7, "max_attempts": 3 },
+    "start_rule": "assessment_first"
+  },
+  "scoring": {
+    "method": "mastery_overview",
+    "formula_version": "mastery-v1",
+    "min_attempts_medium": 3,
+    "min_attempts_high": 6,
+    "recency_half_life_days": 14,
+    "difficulty_weights": { "1": 1, "2": 1.5, "3": 2 },
+    "weak_threshold": 50,
+    "strong_threshold": 75,
+    "no_single_guarantee_score": true
+  },
+  "plan_templates": {
+    "template_id": "daily_20",
+    "allowed_daily_minutes": [15, 20, 30],
+    "default_daily_minutes": 20,
+    "templates": [
+      { "id": "daily_15", "minutes": 15, "max_items": 2 },
+      { "id": "daily_20", "minutes": 20, "max_items": 3 },
+      { "id": "daily_30", "minutes": 30, "max_items": 4 }
+    ],
+    "activity_for_domain": { "real_numbers": "quiz", "polynomials": "quiz", "linear_equations": "quiz" },
+    "warmup_activity": "lesson"
+  },
+  "ai_limits_per_day": { "quiz_explanations": 20, "conversation_sessions": 2, "conversation_turns": 12 },
+  "labels": {
+    "en": { "score_name": "Topic mastery", "coach_name": "Subject Teacher", "learner_name": "Student", "conversation_name": "Ask the maths tutor" },
+    "hi": { "score_name": "विषय दक्षता", "coach_name": "विषय शिक्षक", "learner_name": "विद्यार्थी", "conversation_name": "गणित ट्यूटर से पूछें" }
+  },
+  "consent_requirements": {
+    "version": "2026-11-school-v1",
+    "requires_guardian": true,
+    "age_band_required": true,
+    "allowed_age_bands": ["13_15", "16_17", "18_24"],
+    "minor_age_bands": ["13_15", "16_17"]
+  },
+  "profile_fields": [
+    { "key": "class_grade", "type": "select", "required": true, "label": { "en": "Class", "hi": "कक्षा" }, "options": [
+      { "value": "9", "label": { "en": "Class 9", "hi": "कक्षा 9" } },
+      { "value": "10", "label": { "en": "Class 10", "hi": "कक्षा 10" } }
+    ] },
+    { "key": "board", "type": "select", "required": true, "label": { "en": "Board", "hi": "बोर्ड" }, "options": [
+      { "value": "cbse", "label": { "en": "CBSE", "hi": "CBSE" } }
+    ] }
+  ],
+  "feature_flags": { "open_chat": false, "leaderboards": false, "code_sandbox": false, "voice_input": false, "streaks": "off" },
+  "report_templates": {
+    "learner_summary": { "sections": ["topic_mastery", "next_steps"] },
+    "coach_cohort": { "columns": ["learner", "topic_averages", "plan_completion_7d"], "support_rule": { "mastery_below": 40, "min_weak_topics": 2, "plan_completion_below": 0.3 } }
+  },
+  "content": { "questions": "content.json", "prompts": "prompts.json" }
+}

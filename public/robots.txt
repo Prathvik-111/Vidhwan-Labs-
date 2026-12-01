@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+# Authenticated coaching app (deployed separately in production) must never be indexed
+Disallow: /app/
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /invite/
+
+Sitemap: https://vidhwan.com/sitemap.xml

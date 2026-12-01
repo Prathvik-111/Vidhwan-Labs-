@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 
 export default [
   {
-    ignores: ["dist/**", "node_modules/**"],
+    ignores: ["dist/**", "node_modules/**", "playwright-report/**", "test-results/**", "dev-dist/**"],
   },
   {
     files: ["**/*.{js,jsx}"],
@@ -16,6 +16,7 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
+        __APP_TARGET__: "readonly",
       },
       parserOptions: {
         ecmaFeatures: {
@@ -35,7 +36,8 @@ export default [
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": "off",
+      "react/jsx-no-target-blank": "error",
     },
   },
 ];

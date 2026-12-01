@@ -1,0 +1,764 @@
+openapi: 3.0.3
+info:
+  title: Vidhwan coaching API (client contract)
+  version: 1.0.0
+  description: Generated from src/mock-server/handlers by scripts/generate-openapi.mjs. Envelope {data, meta:{requestId}}; errors {error:{code,message,fieldErrors?,details?}, meta:{requestId}}.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: session }
+  parameters:
+    TenantId: { name: X-Tenant-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    RequestId: { name: X-Request-Id, in: header, required: false, schema: { type: string } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 128 } }
+  schemas:
+    Success: { type: object, required: [data, meta], properties: { data: {}, meta: { type: object, required: [requestId], properties: { requestId: { type: string }, cursor: { type: string, nullable: true }, nextCursor: { type: string, nullable: true }, warnings: { type: array, items: { type: string } } } } } }
+    Error: { type: object, required: [error, meta], properties: { error: { type: object, required: [code, message], properties: { code: { type: string, enum: [VALIDATION_ERROR, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, CONFLICT, IDEMPOTENCY_KEY_REUSED, STALE_WRITE, INVALID_STATE_TRANSITION, PACK_VERSION_CONFLICT, PLAN_CONFIGURATION_INVALID, CONSENT_REQUIRED, PACK_DISABLED, RATE_LIMITED, QUOTA_EXCEEDED, ASSESSMENT_CLOSED, AI_UNAVAILABLE, SANDBOX_UNAVAILABLE, UNSUPPORTED_MEDIA, INVALID_CURSOR, INVALID_INVITE, INVALID_CREDENTIALS, ACCOUNT_SUSPENDED, INTERNAL_ERROR] }, message: { type: string }, fieldErrors: { type: object, additionalProperties: { type: string } }, details: { type: object } } }, meta: { type: object, properties: { requestId: { type: string } } } } }
+  responses:
+    Error: { description: Error envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+security: [{ session: [] }]
+paths:
+  /activities/code/{id}/explain:
+    post:
+      operationId: postActivitiesCodeIdExplain
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/code/{id}/hint:
+    post:
+      operationId: postActivitiesCodeIdHint
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/code/{id}/run:
+    post:
+      operationId: postActivitiesCodeIdRun
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"source":{"type":"string"},"language":{"type":"string"}},"required":["source","language"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/code/{id}/submit:
+    post:
+      operationId: postActivitiesCodeIdSubmit
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"source":{"type":"string"},"language":{"type":"string"}},"required":["source","language"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/conversation/{id}/end:
+    post:
+      operationId: postActivitiesConversationIdEnd
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/conversation/{id}/turn:
+    post:
+      operationId: postActivitiesConversationIdTurn
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"text":{"type":"string"},"clientTurnId":{"type":"string"},"preferredLanguage":{"type":"string","nullable":true}},"required":["text","clientTurnId","preferredLanguage"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/lesson/{id}/complete:
+    post:
+      operationId: postActivitiesLessonIdComplete
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/quiz/{id}/answer:
+    post:
+      operationId: postActivitiesQuizIdAnswer
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/quiz/{id}/complete:
+    post:
+      operationId: postActivitiesQuizIdComplete
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/reflection/{id}/submit:
+    post:
+      operationId: postActivitiesReflectionIdSubmit
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/sessions/{id}:
+    get:
+      operationId: getActivitiesSessionsId
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/speaking/{id}/attempt:
+    post:
+      operationId: postActivitiesSpeakingIdAttempt
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/speaking/{id}/complete:
+    post:
+      operationId: postActivitiesSpeakingIdComplete
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /activities/{type}/start:
+    post:
+      operationId: postActivitiesTypeStart
+      tags: [activities]
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"packId":{"type":"string"},"planItemId":{"type":"string"},"nodeCode":{"type":"string"},"scenarioId":{"type":"string"}},"required":["packId"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/audit:
+    get:
+      operationId: getAdminAudit
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/packs:
+    get:
+      operationId: getAdminPacks
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/packs/validate:
+    post:
+      operationId: postAdminPacksValidate
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/packs/{packId}/versions/{version}/status:
+    post:
+      operationId: postAdminPacksPackIdVersionsVersionStatus
+      tags: [operations]
+      parameters:
+        - { name: packId, in: path, required: true, schema: { type: string } }
+        - { name: version, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/tenants:
+    get:
+      operationId: getAdminTenants
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/tenants/{id}:
+    patch:
+      operationId: patchAdminTenantsId
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/tenants/{tenantId}/packs/{packId}:
+    post:
+      operationId: postAdminTenantsTenantIdPacksPackId
+      tags: [operations]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { name: packId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/usage:
+    get:
+      operationId: getAdminUsage
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/usage/export:
+    post:
+      operationId: postAdminUsageExport
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /assessments:
+    get:
+      operationId: getAssessments
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: postAssessments
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"packId":{"type":"string"},"templateId":{"type":"string"},"clientTimezone":{"type":"string"}},"required":["packId","templateId","clientTimezone"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /assessments/{id}:
+    get:
+      operationId: getAssessmentsId
+      tags: [learner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /assessments/{id}/answers/{itemId}:
+    patch:
+      operationId: patchAssessmentsIdAnswersItemId
+      tags: [learner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"answer":{"type":"string"},"clientSequence":{"type":"integer"}},"required":["answer","clientSequence"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /assessments/{id}/submit:
+    post:
+      operationId: postAssessmentsIdSubmit
+      tags: [learner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/forgot:
+    post:
+      operationId: postAuthForgot
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"},"password":{"type":"string"}},"required":["email","password"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      operationId: postAuthLogout
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      operationId: postAuthRefresh
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/reset:
+    post:
+      operationId: postAuthReset
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/signup:
+    post:
+      operationId: postAuthSignup
+      tags: [auth]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"email":{"type":"string"},"password":{"type":"string"},"inviteToken":{"type":"string","nullable":true}},"required":["email","password","inviteToken"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /coach/cohorts:
+    get:
+      operationId: getCoachCohorts
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /coach/cohorts/{id}/summary:
+    get:
+      operationId: getCoachCohortsIdSummary
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /coach/reports/export:
+    post:
+      operationId: postCoachReportsExport
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /code-jobs/{id}:
+    get:
+      operationId: getCodeJobsId
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /code-jobs/{id}/cancel:
+    post:
+      operationId: postCodeJobsIdCancel
+      tags: [activities]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /consents:
+    get:
+      operationId: getConsents
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: postConsents
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"packId":{"type":"string"},"type":{"type":"string"},"version":{"type":"string"},"granted":{"type":"boolean"},"guardian":{"type":"object"}},"required":["packId","type","version","granted"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /consents/{id}/revoke:
+    post:
+      operationId: postConsentsIdRevoke
+      tags: [learner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /exports/{id}:
+    get:
+      operationId: getExportsId
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /files:
+    get:
+      operationId: getFiles
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /files/upload-init:
+    post:
+      operationId: postFilesUploadInit
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"packId":{"type":"string"},"fileName":{"type":"string"},"mime":{"type":"string"},"sizeBytes":{"type":"integer"},"checksum":{"type":"string","nullable":true}},"required":["packId","fileName","mime","sizeBytes","checksum"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /files/{id}:
+    get:
+      operationId: getFilesId
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteFilesId
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /files/{id}/content:
+    put:
+      operationId: putFilesIdContent
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /files/{id}/review:
+    post:
+      operationId: postFilesIdReview
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /invites/{token}:
+    get:
+      operationId: getInvitesToken
+      tags: [auth]
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /learners/me/onboarding-draft:
+    get:
+      operationId: getLearnersMeOnboardingDraft
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      operationId: putLearnersMeOnboardingDraft
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /learners/me/packs/{packId}:
+    patch:
+      operationId: patchLearnersMePacksPackId
+      tags: [learner]
+      parameters:
+        - { name: packId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /learners/me/progress:
+    get:
+      operationId: getLearnersMeProgress
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /learners/me/reflections:
+    get:
+      operationId: getLearnersMeReflections
+      tags: [activities]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /learners/{learnerId}/packs/{packId}/activate:
+    post:
+      operationId: postLearnersLearnerIdPacksPackIdActivate
+      tags: [learner]
+      parameters:
+        - { name: learnerId, in: path, required: true, schema: { type: string } }
+        - { name: packId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"goal":{"type":"string"},"dailyMinutes":{"type":"integer"},"fields":{"type":"object"},"consentVersion":{"type":"string"},"packVersion":{"type":"string"}},"required":["goal","dailyMinutes","fields","consentVersion"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      operationId: patchMe
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"displayName":{"type":"string"},"preferredLanguage":{"type":"string"},"ageBand":{"type":"string"},"timezone":{"type":"string"},"textSize":{"type":"string"}}} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteMe
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"confirmation":{"type":"string"}},"required":["confirmation"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /me/deletion-challenge:
+    get:
+      operationId: getMeDeletionChallenge
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /me/pin:
+    post:
+      operationId: postMePin
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: deleteMePin
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /me/pin/verify:
+    post:
+      operationId: postMePinVerify
+      tags: [auth]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /packs/{packId}/manifest:
+    get:
+      operationId: getPacksPackIdManifest
+      tags: [learner]
+      parameters:
+        - { name: packId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /plan-items/{id}:
+    patch:
+      operationId: patchPlanItemsId
+      tags: [learner]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"status":{"type":"string"},"expectedVersion":{"type":"integer"},"note":{"type":"string","nullable":true}},"required":["status","expectedVersion","note"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /plans/generate:
+    post:
+      operationId: postPlansGenerate
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"packId":{"type":"string"},"date":{"type":"string","nullable":true}},"required":["packId","date"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /plans/today:
+    get:
+      operationId: getPlansToday
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /public/enquiries:
+    post:
+      operationId: postPublicEnquiries
+      tags: [operations]
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string","nullable":true},"organisation":{"type":"string","nullable":true},"enquiryType":{"type":"string"},"message":{"type":"string"},"privacyAccepted":{"type":"boolean"}},"required":["name","email","phone","organisation","enquiryType","message","privacyAccepted"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /tenants/{tenantId}/packs:
+    get:
+      operationId: getTenantsTenantIdPacks
+      tags: [learner]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /usage/me:
+    get:
+      operationId: getUsageMe
+      tags: [learner]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }

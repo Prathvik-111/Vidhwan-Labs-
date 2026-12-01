@@ -1,0 +1,1197 @@
+{
+  "review": {
+    "status": "pending_subject_expert_review",
+    "note": "Seed content for development. Spec target is 300 verified questions, 60 coding problems and 8 interview sets; every item must be verified by a subject expert before the pilot."
+  },
+  "questions": [
+    {
+      "id": "pq-quant-1",
+      "node": "aptitude.quant",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "A train 120 m long passes a pole in 6 seconds. What is its speed in km/h?",
+      "options": [
+        {
+          "id": "a",
+          "text": "60 km/h"
+        },
+        {
+          "id": "b",
+          "text": "72 km/h"
+        },
+        {
+          "id": "c",
+          "text": "80 km/h"
+        },
+        {
+          "id": "d",
+          "text": "90 km/h"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Speed = 120 m ÷ 6 s = 20 m/s. Multiply by 18/5 to convert: 20 × 18/5 = 72 km/h."
+    },
+    {
+      "id": "pq-quant-2",
+      "node": "aptitude.quant",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What is the simple interest on ₹5,000 at 8% per annum for 3 years?",
+      "options": [
+        {
+          "id": "a",
+          "text": "₹1,000"
+        },
+        {
+          "id": "b",
+          "text": "₹1,200"
+        },
+        {
+          "id": "c",
+          "text": "₹1,250"
+        },
+        {
+          "id": "d",
+          "text": "₹1,500"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Simple interest = P × R × T ÷ 100 = 5000 × 8 × 3 ÷ 100 = ₹1,200."
+    },
+    {
+      "id": "pq-quant-3",
+      "node": "aptitude.quant",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "6 workers finish a job in 10 days. Working at the same rate, how many days will 15 workers take?",
+      "options": [
+        {
+          "id": "a",
+          "text": "4 days"
+        },
+        {
+          "id": "b",
+          "text": "5 days"
+        },
+        {
+          "id": "c",
+          "text": "6 days"
+        },
+        {
+          "id": "d",
+          "text": "25 days"
+        }
+      ],
+      "answer": "a",
+      "explanation": "Total work = 6 × 10 = 60 worker-days. 60 ÷ 15 = 4 days."
+    },
+    {
+      "id": "pq-quant-4",
+      "node": "aptitude.quant",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "A price rises by 20% and then falls by 20%. What is the net change?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No change"
+        },
+        {
+          "id": "b",
+          "text": "4% decrease"
+        },
+        {
+          "id": "c",
+          "text": "4% increase"
+        },
+        {
+          "id": "d",
+          "text": "2% decrease"
+        }
+      ],
+      "answer": "b",
+      "explanation": "1.20 × 0.80 = 0.96, so the final price is 4% lower than the original."
+    },
+    {
+      "id": "pq-quant-5",
+      "node": "aptitude.quant",
+      "difficulty": 3,
+      "language": "en",
+      "stem": "Two numbers are in the ratio 3 : 5 and their sum is 64. What is the larger number?",
+      "options": [
+        {
+          "id": "a",
+          "text": "24"
+        },
+        {
+          "id": "b",
+          "text": "36"
+        },
+        {
+          "id": "c",
+          "text": "40"
+        },
+        {
+          "id": "d",
+          "text": "48"
+        }
+      ],
+      "answer": "c",
+      "explanation": "Total parts = 8, so one part = 64 ÷ 8 = 8. The larger number = 5 × 8 = 40."
+    },
+    {
+      "id": "pq-logic-1",
+      "node": "aptitude.logical",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What comes next in the series 2, 6, 12, 20, 30, ?",
+      "options": [
+        {
+          "id": "a",
+          "text": "40"
+        },
+        {
+          "id": "b",
+          "text": "42"
+        },
+        {
+          "id": "c",
+          "text": "44"
+        },
+        {
+          "id": "d",
+          "text": "48"
+        }
+      ],
+      "answer": "b",
+      "explanation": "The differences are 4, 6, 8, 10, so the next difference is 12: 30 + 12 = 42."
+    },
+    {
+      "id": "pq-logic-2",
+      "node": "aptitude.logical",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "All cats are animals. Some animals are pets. Does the conclusion 'Some cats are pets' follow?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Definitely follows"
+        },
+        {
+          "id": "b",
+          "text": "Definitely does not follow"
+        },
+        {
+          "id": "c",
+          "text": "Does not necessarily follow"
+        }
+      ],
+      "answer": "c",
+      "explanation": "The pets could be animals that are not cats, so the statements do not guarantee the conclusion."
+    },
+    {
+      "id": "pq-logic-3",
+      "node": "aptitude.logical",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "If CODE is written as DPEF, how is BOOK written in the same code?",
+      "options": [
+        {
+          "id": "a",
+          "text": "CPPL"
+        },
+        {
+          "id": "b",
+          "text": "CPOL"
+        },
+        {
+          "id": "c",
+          "text": "DPPL"
+        },
+        {
+          "id": "d",
+          "text": "BPPL"
+        }
+      ],
+      "answer": "a",
+      "explanation": "Each letter moves one place forward: B→C, O→P, O→P, K→L."
+    },
+    {
+      "id": "pq-logic-4",
+      "node": "aptitude.logical",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "You face north, turn right, turn right again, then turn left. Which direction do you face?",
+      "options": [
+        {
+          "id": "a",
+          "text": "North"
+        },
+        {
+          "id": "b",
+          "text": "South"
+        },
+        {
+          "id": "c",
+          "text": "East"
+        },
+        {
+          "id": "d",
+          "text": "West"
+        }
+      ],
+      "answer": "c",
+      "explanation": "North → right = East → right = South → left = East."
+    },
+    {
+      "id": "pq-logic-5",
+      "node": "aptitude.logical",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Which number is the odd one out: 3, 5, 7, 9, 11?",
+      "options": [
+        {
+          "id": "a",
+          "text": "3"
+        },
+        {
+          "id": "b",
+          "text": "7"
+        },
+        {
+          "id": "c",
+          "text": "9"
+        },
+        {
+          "id": "d",
+          "text": "11"
+        }
+      ],
+      "answer": "c",
+      "explanation": "All the others are prime numbers; 9 = 3 × 3 is not."
+    },
+    {
+      "id": "pq-verbal-1",
+      "node": "aptitude.verbal",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Choose the word closest in meaning to 'abundant'.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Scarce"
+        },
+        {
+          "id": "b",
+          "text": "Plentiful"
+        },
+        {
+          "id": "c",
+          "text": "Rare"
+        },
+        {
+          "id": "d",
+          "text": "Hidden"
+        }
+      ],
+      "answer": "b",
+      "explanation": "'Abundant' means existing in large quantities, which is 'plentiful'."
+    },
+    {
+      "id": "pq-verbal-2",
+      "node": "aptitude.verbal",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Choose the word opposite in meaning to 'transparent'.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Clear"
+        },
+        {
+          "id": "b",
+          "text": "Opaque"
+        },
+        {
+          "id": "c",
+          "text": "Lucid"
+        },
+        {
+          "id": "d",
+          "text": "Visible"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Transparent means light passes through; opaque means it does not."
+    },
+    {
+      "id": "pq-verbal-3",
+      "node": "aptitude.verbal",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Fill in the blank: 'Neither of the answers ___ correct.'",
+      "options": [
+        {
+          "id": "a",
+          "text": "are"
+        },
+        {
+          "id": "b",
+          "text": "is"
+        },
+        {
+          "id": "c",
+          "text": "were"
+        },
+        {
+          "id": "d",
+          "text": "have been"
+        }
+      ],
+      "answer": "b",
+      "explanation": "'Neither' is singular, so it takes the singular verb 'is'."
+    },
+    {
+      "id": "pq-verbal-4",
+      "node": "aptitude.verbal",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Fill in the blank: 'She has been working here ___ 2022.'",
+      "options": [
+        {
+          "id": "a",
+          "text": "for"
+        },
+        {
+          "id": "b",
+          "text": "since"
+        },
+        {
+          "id": "c",
+          "text": "from"
+        },
+        {
+          "id": "d",
+          "text": "by"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Use 'since' with a starting point in time (2022) and 'for' with a duration."
+    },
+    {
+      "id": "pq-dbms-1",
+      "node": "cs_fundamentals.dbms",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Which normal form removes partial dependencies on a composite key?",
+      "options": [
+        {
+          "id": "a",
+          "text": "1NF"
+        },
+        {
+          "id": "b",
+          "text": "2NF"
+        },
+        {
+          "id": "c",
+          "text": "3NF"
+        },
+        {
+          "id": "d",
+          "text": "BCNF"
+        }
+      ],
+      "answer": "b",
+      "explanation": "2NF requires that every non-key attribute depends on the whole primary key, not part of it."
+    },
+    {
+      "id": "pq-dbms-2",
+      "node": "cs_fundamentals.dbms",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "In ACID, what does the 'I' stand for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Integrity"
+        },
+        {
+          "id": "b",
+          "text": "Isolation"
+        },
+        {
+          "id": "c",
+          "text": "Indexing"
+        },
+        {
+          "id": "d",
+          "text": "Immutability"
+        }
+      ],
+      "answer": "b",
+      "explanation": "ACID = Atomicity, Consistency, Isolation, Durability."
+    },
+    {
+      "id": "pq-dbms-3",
+      "node": "cs_fundamentals.dbms",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Which statement about a primary key is true?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It can contain NULL values"
+        },
+        {
+          "id": "b",
+          "text": "A table can have several primary keys"
+        },
+        {
+          "id": "c",
+          "text": "It uniquely identifies each row and cannot be NULL"
+        },
+        {
+          "id": "d",
+          "text": "It must be a single text column"
+        }
+      ],
+      "answer": "c",
+      "explanation": "A primary key is unique and NOT NULL. A table has one primary key, which may span several columns."
+    },
+    {
+      "id": "pq-os-1",
+      "node": "cs_fundamentals.os",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Which CPU scheduling algorithm can cause starvation of long processes?",
+      "options": [
+        {
+          "id": "a",
+          "text": "First-Come, First-Served"
+        },
+        {
+          "id": "b",
+          "text": "Round Robin"
+        },
+        {
+          "id": "c",
+          "text": "Shortest Job First"
+        }
+      ],
+      "answer": "c",
+      "explanation": "If short jobs keep arriving, SJF can postpone a long job indefinitely."
+    },
+    {
+      "id": "pq-os-2",
+      "node": "cs_fundamentals.os",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Which of these is NOT one of the four necessary conditions for deadlock?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Mutual exclusion"
+        },
+        {
+          "id": "b",
+          "text": "Hold and wait"
+        },
+        {
+          "id": "c",
+          "text": "Circular wait"
+        },
+        {
+          "id": "d",
+          "text": "Preemption"
+        }
+      ],
+      "answer": "d",
+      "explanation": "The condition is 'no preemption'. Allowing preemption actually helps prevent deadlock."
+    },
+    {
+      "id": "pq-os-3",
+      "node": "cs_fundamentals.os",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Which of these is NOT shared between threads of the same process?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Code section"
+        },
+        {
+          "id": "b",
+          "text": "Heap"
+        },
+        {
+          "id": "c",
+          "text": "Global variables"
+        },
+        {
+          "id": "d",
+          "text": "Stack"
+        }
+      ],
+      "answer": "d",
+      "explanation": "Each thread has its own stack and registers; code, heap and globals are shared."
+    },
+    {
+      "id": "pq-cn-1",
+      "node": "cs_fundamentals.cn",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Which OSI layer is responsible for routing packets between networks?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Data link"
+        },
+        {
+          "id": "b",
+          "text": "Network"
+        },
+        {
+          "id": "c",
+          "text": "Transport"
+        },
+        {
+          "id": "d",
+          "text": "Session"
+        }
+      ],
+      "answer": "b",
+      "explanation": "The network layer (layer 3) handles logical addressing and routing."
+    },
+    {
+      "id": "pq-cn-2",
+      "node": "cs_fundamentals.cn",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What is the default port for HTTPS?",
+      "options": [
+        {
+          "id": "a",
+          "text": "80"
+        },
+        {
+          "id": "b",
+          "text": "21"
+        },
+        {
+          "id": "c",
+          "text": "443"
+        },
+        {
+          "id": "d",
+          "text": "8080"
+        }
+      ],
+      "answer": "c",
+      "explanation": "HTTPS uses port 443 by default; plain HTTP uses port 80."
+    },
+    {
+      "id": "pq-cn-3",
+      "node": "cs_fundamentals.cn",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Which transport protocol is connection-oriented?",
+      "options": [
+        {
+          "id": "a",
+          "text": "TCP"
+        },
+        {
+          "id": "b",
+          "text": "UDP"
+        },
+        {
+          "id": "c",
+          "text": "IP"
+        },
+        {
+          "id": "d",
+          "text": "ICMP"
+        }
+      ],
+      "answer": "a",
+      "explanation": "TCP sets up a connection with a handshake and guarantees ordered delivery; UDP does not."
+    },
+    {
+      "id": "pq-oop-1",
+      "node": "cs_fundamentals.oop",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Defining several methods with the same name but different parameters in one class is called…",
+      "options": [
+        {
+          "id": "a",
+          "text": "Overriding"
+        },
+        {
+          "id": "b",
+          "text": "Overloading"
+        },
+        {
+          "id": "c",
+          "text": "Encapsulation"
+        },
+        {
+          "id": "d",
+          "text": "Inheritance"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Overloading is compile-time polymorphism based on different parameter lists."
+    },
+    {
+      "id": "pq-oop-2",
+      "node": "cs_fundamentals.oop",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "Bundling data with the methods that use it, and restricting direct access to that data, is called…",
+      "options": [
+        {
+          "id": "a",
+          "text": "Abstraction"
+        },
+        {
+          "id": "b",
+          "text": "Polymorphism"
+        },
+        {
+          "id": "c",
+          "text": "Encapsulation"
+        },
+        {
+          "id": "d",
+          "text": "Composition"
+        }
+      ],
+      "answer": "c",
+      "explanation": "Encapsulation keeps state private and exposes behaviour through methods."
+    },
+    {
+      "id": "pq-oop-3",
+      "node": "cs_fundamentals.oop",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Which mechanism provides runtime polymorphism?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Method overloading"
+        },
+        {
+          "id": "b",
+          "text": "Method overriding"
+        },
+        {
+          "id": "c",
+          "text": "Constructors"
+        },
+        {
+          "id": "d",
+          "text": "Static methods"
+        }
+      ],
+      "answer": "b",
+      "explanation": "With overriding, the method that runs is chosen at runtime from the object's actual type."
+    },
+    {
+      "id": "pq-arr-1",
+      "node": "coding.arrays",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What is the time complexity of binary search on a sorted array of n elements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(n)"
+        },
+        {
+          "id": "b",
+          "text": "O(log n)"
+        },
+        {
+          "id": "c",
+          "text": "O(1)"
+        },
+        {
+          "id": "d",
+          "text": "O(n log n)"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Each step halves the search range, so it takes about log₂ n steps."
+    },
+    {
+      "id": "pq-arr-2",
+      "node": "coding.arrays",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What is the time complexity of reading arr[i] from an array?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(1)"
+        },
+        {
+          "id": "b",
+          "text": "O(log n)"
+        },
+        {
+          "id": "c",
+          "text": "O(n)"
+        }
+      ],
+      "answer": "a",
+      "explanation": "Arrays use contiguous memory, so the address of element i is computed directly."
+    },
+    {
+      "id": "pq-str-1",
+      "node": "coding.strings",
+      "difficulty": 2,
+      "language": "en",
+      "stem": "Checking whether two strings are anagrams by sorting both has what time complexity?",
+      "options": [
+        {
+          "id": "a",
+          "text": "O(n)"
+        },
+        {
+          "id": "b",
+          "text": "O(n log n)"
+        },
+        {
+          "id": "c",
+          "text": "O(n²)"
+        }
+      ],
+      "answer": "b",
+      "explanation": "Sorting dominates at O(n log n); comparing afterwards is O(n). A frequency count achieves O(n)."
+    },
+    {
+      "id": "pq-rec-1",
+      "node": "coding.recursion",
+      "difficulty": 1,
+      "language": "en",
+      "stem": "What stops a recursive function from calling itself forever?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A loop"
+        },
+        {
+          "id": "b",
+          "text": "A base case"
+        },
+        {
+          "id": "c",
+          "text": "A global variable"
+        },
+        {
+          "id": "d",
+          "text": "Tail call optimisation"
+        }
+      ],
+      "answer": "b",
+      "explanation": "The base case returns without recursing, so the calls eventually unwind."
+    }
+  ],
+  "coding_problems": [
+    {
+      "id": "two-sum",
+      "node": "coding.arrays",
+      "difficulty": 1,
+      "title": "Two Sum",
+      "function_name": {
+        "python": "two_sum",
+        "java": "twoSum"
+      },
+      "statement": "Given an array of integers and a target, return the indices of the two numbers that add up to the target. Exactly one solution exists, and you may not use the same element twice.",
+      "examples": [
+        {
+          "input": "nums = [2, 7, 11, 15], target = 9",
+          "output": "[0, 1]"
+        },
+        {
+          "input": "nums = [3, 2, 4], target = 6",
+          "output": "[1, 2]"
+        }
+      ],
+      "constraints": [
+        "2 ≤ n ≤ 10⁴",
+        "-10⁹ ≤ nums[i] ≤ 10⁹"
+      ],
+      "starter": {
+        "python": "def two_sum(nums, target):\n    # Write your approach here\n    pass\n",
+        "java": "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // Write your approach here\n        return new int[0];\n    }\n}\n"
+      },
+      "hidden_test_count": 6,
+      "hints": [
+        "Think about what number you would need to pair with the current one.",
+        "Store each number you have already seen together with its index, so you can look up the complement in O(1).",
+        "for i, x in nums: if target - x in seen: return [seen[target - x], i]; else seen[x] = i"
+      ],
+      "judge_signals": {
+        "required_any": [
+          "dict",
+          "{}",
+          "HashMap",
+          "seen",
+          "map"
+        ],
+        "required_all": [
+          "return"
+        ]
+      },
+      "solution": {
+        "python": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []\n"
+      }
+    },
+    {
+      "id": "valid-parentheses",
+      "node": "coding.strings",
+      "difficulty": 2,
+      "title": "Valid Parentheses",
+      "function_name": {
+        "python": "is_valid",
+        "java": "isValid"
+      },
+      "statement": "Given a string containing only the characters ()[]{} decide whether every opening bracket is closed by the same type of bracket in the correct order.",
+      "examples": [
+        {
+          "input": "s = \"()[]{}\"",
+          "output": "true"
+        },
+        {
+          "input": "s = \"(]\"",
+          "output": "false"
+        }
+      ],
+      "constraints": [
+        "1 ≤ s.length ≤ 10⁴"
+      ],
+      "starter": {
+        "python": "def is_valid(s):\n    # Write your approach here\n    pass\n",
+        "java": "class Solution {\n    public boolean isValid(String s) {\n        // Write your approach here\n        return false;\n    }\n}\n"
+      },
+      "hidden_test_count": 8,
+      "hints": [
+        "The most recent unmatched opening bracket must be closed first.",
+        "A stack naturally tracks 'most recent first'. Push opening brackets and pop when you see a closing one.",
+        "for c in s: if c opens: push; else if stack empty or top doesn't match: return false; else pop. return stack is empty"
+      ],
+      "judge_signals": {
+        "required_any": [
+          "stack",
+          "append",
+          "push",
+          "Deque",
+          "pop"
+        ],
+        "required_all": [
+          "return"
+        ]
+      },
+      "solution": {
+        "python": "def is_valid(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for c in s:\n        if c in pairs:\n            if not stack or stack[-1] != pairs[c]:\n                return False\n            stack.pop()\n        else:\n            stack.append(c)\n    return not stack\n"
+      }
+    },
+    {
+      "id": "max-subarray",
+      "node": "coding.arrays",
+      "difficulty": 2,
+      "title": "Maximum Subarray Sum",
+      "function_name": {
+        "python": "max_subarray",
+        "java": "maxSubArray"
+      },
+      "statement": "Given an integer array, find the contiguous subarray with the largest sum and return that sum.",
+      "examples": [
+        {
+          "input": "nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]",
+          "output": "6"
+        }
+      ],
+      "constraints": [
+        "1 ≤ n ≤ 10⁵"
+      ],
+      "starter": {
+        "python": "def max_subarray(nums):\n    # Write your approach here\n    pass\n",
+        "java": "class Solution {\n    public int maxSubArray(int[] nums) {\n        // Write your approach here\n        return 0;\n    }\n}\n"
+      },
+      "hidden_test_count": 7,
+      "hints": [
+        "At each index, decide whether to extend the previous subarray or start fresh.",
+        "Keep a running 'best ending here' and a global best (Kadane's algorithm).",
+        "cur = best = nums[0]; for x in nums[1:]: cur = max(x, cur + x); best = max(best, cur); return best"
+      ],
+      "judge_signals": {
+        "required_any": [
+          "max",
+          "Math.max"
+        ],
+        "required_all": [
+          "return"
+        ]
+      },
+      "solution": {
+        "python": "def max_subarray(nums):\n    cur = best = nums[0]\n    for x in nums[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    return best\n"
+      }
+    },
+    {
+      "id": "fibonacci-memo",
+      "node": "coding.recursion",
+      "difficulty": 2,
+      "title": "Fibonacci with Memoisation",
+      "function_name": {
+        "python": "fib",
+        "java": "fib"
+      },
+      "statement": "Return the n-th Fibonacci number (fib(0) = 0, fib(1) = 1) in O(n) time.",
+      "examples": [
+        {
+          "input": "n = 10",
+          "output": "55"
+        }
+      ],
+      "constraints": [
+        "0 ≤ n ≤ 90"
+      ],
+      "starter": {
+        "python": "def fib(n):\n    # Write your approach here\n    pass\n",
+        "java": "class Solution {\n    public long fib(int n) {\n        // Write your approach here\n        return 0;\n    }\n}\n"
+      },
+      "hidden_test_count": 5,
+      "hints": [
+        "Plain recursion recomputes the same values many times.",
+        "Cache each result the first time you compute it, or build up from the bottom.",
+        "memo = {0: 0, 1: 1}; def f(k): if k not in memo: memo[k] = f(k-1) + f(k-2); return memo[k]"
+      ],
+      "judge_signals": {
+        "required_any": [
+          "memo",
+          "cache",
+          "dp",
+          "lru_cache",
+          "for"
+        ],
+        "required_all": [
+          "return"
+        ]
+      },
+      "solution": {
+        "python": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n"
+      }
+    }
+  ],
+  "interview_sets": [
+    {
+      "id": "python-core",
+      "node": "interview.python",
+      "title": {
+        "en": "Python fundamentals",
+        "hi": "Python के मूल सिद्धांत"
+      },
+      "difficulty": [
+        1,
+        2
+      ],
+      "questions": [
+        {
+          "id": "py-1",
+          "text": "What is the difference between a list and a tuple in Python?",
+          "key_points": [
+            "lists are mutable, tuples are immutable",
+            "tuples can be dictionary keys",
+            "tuples are slightly faster / lighter"
+          ]
+        },
+        {
+          "id": "py-2",
+          "text": "Explain what a Python decorator is and give a use case.",
+          "key_points": [
+            "function that wraps another function",
+            "uses @ syntax",
+            "logging, caching or access control as examples"
+          ]
+        },
+        {
+          "id": "py-3",
+          "text": "How does Python manage memory for objects?",
+          "key_points": [
+            "reference counting",
+            "garbage collector for cycles",
+            "private heap"
+          ]
+        },
+        {
+          "id": "py-4",
+          "text": "What is the difference between deep copy and shallow copy?",
+          "key_points": [
+            "shallow copies references of nested objects",
+            "deep copy recursively copies",
+            "copy module"
+          ]
+        },
+        {
+          "id": "py-5",
+          "text": "What are generators and why are they useful?",
+          "key_points": [
+            "yield",
+            "lazy evaluation",
+            "memory efficiency for large sequences"
+          ]
+        },
+        {
+          "id": "py-6",
+          "text": "Explain the Global Interpreter Lock (GIL).",
+          "key_points": [
+            "one thread executes Python bytecode at a time",
+            "limits CPU-bound threading",
+            "multiprocessing or native extensions as workaround"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dbms-core",
+      "node": "interview.dbms",
+      "title": {
+        "en": "DBMS concepts",
+        "hi": "DBMS अवधारणाएँ"
+      },
+      "difficulty": [
+        1,
+        2
+      ],
+      "questions": [
+        {
+          "id": "db-1",
+          "text": "What is normalisation and why is it used?",
+          "key_points": [
+            "reduce redundancy",
+            "avoid update anomalies",
+            "normal forms 1NF–3NF"
+          ]
+        },
+        {
+          "id": "db-2",
+          "text": "Explain the difference between an INNER JOIN and a LEFT JOIN.",
+          "key_points": [
+            "inner returns matching rows only",
+            "left keeps all rows from the left table",
+            "NULLs for missing matches"
+          ]
+        },
+        {
+          "id": "db-3",
+          "text": "What is an index and what is its trade-off?",
+          "key_points": [
+            "faster reads / lookups",
+            "extra storage",
+            "slower writes"
+          ]
+        },
+        {
+          "id": "db-4",
+          "text": "Explain the ACID properties.",
+          "key_points": [
+            "atomicity",
+            "consistency",
+            "isolation",
+            "durability"
+          ]
+        },
+        {
+          "id": "db-5",
+          "text": "What is a transaction isolation level? Name one anomaly it prevents.",
+          "key_points": [
+            "controls visibility between concurrent transactions",
+            "dirty read / non-repeatable read / phantom",
+            "trade-off with concurrency"
+          ]
+        },
+        {
+          "id": "db-6",
+          "text": "When would you denormalise a schema?",
+          "key_points": [
+            "read performance",
+            "reporting / analytics",
+            "accept redundancy and update cost"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "os-core",
+      "node": "interview.os",
+      "title": {
+        "en": "Operating systems",
+        "hi": "ऑपरेटिंग सिस्टम"
+      },
+      "difficulty": [
+        1,
+        2
+      ],
+      "questions": [
+        {
+          "id": "os-1",
+          "text": "What is the difference between a process and a thread?",
+          "key_points": [
+            "process has its own address space",
+            "threads share memory within a process",
+            "context switch cost"
+          ]
+        },
+        {
+          "id": "os-2",
+          "text": "What is a deadlock and how can it be prevented?",
+          "key_points": [
+            "four conditions",
+            "break one condition",
+            "resource ordering or timeouts"
+          ]
+        },
+        {
+          "id": "os-3",
+          "text": "Explain virtual memory and paging.",
+          "key_points": [
+            "logical vs physical addresses",
+            "pages and frames",
+            "page faults"
+          ]
+        },
+        {
+          "id": "os-4",
+          "text": "What is a semaphore? How does it differ from a mutex?",
+          "key_points": [
+            "counter-based signalling",
+            "mutex has ownership / binary",
+            "used for synchronisation"
+          ]
+        },
+        {
+          "id": "os-5",
+          "text": "What is thrashing?",
+          "key_points": [
+            "excessive paging",
+            "low CPU utilisation",
+            "working set too large for memory"
+          ]
+        },
+        {
+          "id": "os-6",
+          "text": "Compare preemptive and non-preemptive scheduling.",
+          "key_points": [
+            "preemptive can interrupt a running process",
+            "responsiveness",
+            "example algorithms"
+          ]
+        }
+      ]
+    }
+  ]
+}
