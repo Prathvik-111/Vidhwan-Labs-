@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, BrainCircuit,
   Check, ChevronDown, ChevronLeft, ChevronRight,
@@ -560,7 +560,7 @@ function Navigation() {
             <a key={id} href={route} className={location.pathname === route ? "nav-active" : active === id ? "nav-active" : ""}>{label}</a>
           ))}
           <a href="/contact" className={location.pathname === "/contact" ? "nav-active" : active === "contact" ? "nav-active" : ""}>Contact us</a>
-          <a href="/login" className="nav-cta" style={{ marginLeft: "6px", padding: "6px 12px", fontSize: "11px" }}>Login / Sign up</a>
+          <Link to="/login" className="nav-cta" style={{ marginLeft: "6px", padding: "6px 12px", fontSize: "11px" }}>Login / Sign up</Link>
           <div className="nav-dropdown">
             <a href="/#pillars" className="nav-dropdown-trigger">What we do <ChevronDown size={13} /></a>
             <div className="dropdown-panel">
@@ -576,6 +576,7 @@ function Navigation() {
       {mobileOpen && <div className="mobile-nav">
         {[["Home", "home", "/"], ...links, ["Contact us", "contact", "/contact"]].map(([label, id, route]) =>
           <a href={route || `#${id}`} key={id} onClick={closeMenu}>{label}<ArrowUpRight size={15} /></a>)}
+        <Link to="/login" onClick={closeMenu}>Login / Sign up</Link>
         <Button href="/contact" onClick={closeMenu}>Let’s collaborate</Button>
       </div>}
     </header>
@@ -1131,15 +1132,15 @@ function PlatformAuth({ mode = "login" }) {
     <main className="auth-page">
       <a className="auth-brand" href="/"><span>vidhwan.</span><small>TECHNO SOLUTION</small></a>
       <div className="auth-card">
-        {submitted ? <div className="auth-success"><div><Check size={24} /></div><p>DEMO ACTION COMPLETE</p><h1>{mode === "forgot" ? "Check your inbox" : "You’re ready to continue"}</h1><span>{mode === "forgot" ? "This mock flow would send a reset link." : "This is a frontend demo. No account or credentials were sent."}</span><button onClick={() => navigate("/platform/dashboard")}>Open learner dashboard <ArrowRight size={15} /></button></div> :
+        {submitted ? <div className="auth-success"><div><Check size={24} /></div><p>DEMO ACTION COMPLETE</p><h1>{mode === "forgot" ? "Check your inbox" : "You’re ready to continue"}</h1><span>{mode === "forgot" ? "This mock flow would send a reset link." : "This is a frontend demo. No account or credentials were sent."}</span><button onClick={() => navigate("/app")}>Open learner dashboard <ArrowRight size={15} /></button></div> :
           <form onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }}>
             <p className="auth-kicker">VIDHWAN LEARNING</p><h1>{copy[0]}</h1><p className="auth-copy">{copy[1]}</p>
             {(mode === "signup" || mode === "invite") && <label>Full name<input required minLength="2" placeholder="Alex Learner" /></label>}
             {mode !== "reset" && <label>Email address<input required type="email" placeholder="alex@example.com" /></label>}
             {(mode === "login" || mode === "signup" || mode === "reset" || mode === "invite") && <label>{mode === "reset" ? "New password" : "Password"}<input required type="password" minLength="8" placeholder="At least 8 characters" /></label>}
-            {mode === "login" && <div className="auth-options"><label><input type="checkbox" /> Remember this device</label><a href="/auth/forgot">Forgot password?</a></div>}
+            {mode === "login" && <div className="auth-options"><label><input type="checkbox" /> Remember this device</label><Link to="/forgot-password">Forgot password?</Link></div>}
             <button className="auth-submit" type="submit">{copy[2]} <ArrowRight size={15} /></button>
-            {mode === "login" ? <p className="auth-switch">New learner? <a href="/auth/signup">Create an account</a></p> : <p className="auth-switch"><a href="/auth/login">Back to login</a></p>}
+            {mode === "login" ? <p className="auth-switch">New learner? <Link to="/signup">Create an account</Link></p> : <p className="auth-switch"><Link to="/login">Back to login</Link></p>}
           </form>}
       </div>
       <div className="auth-art" aria-hidden="true"><div className="auth-orbit orbit-a" /><div className="auth-orbit orbit-b" /><div className="auth-assistant"><BrainCircuit size={38} /><span>Ready to learn</span></div></div>
@@ -1332,9 +1333,9 @@ function RoleWorkspace({ role = "coach" }) {
 
 function App() {
   const location = useLocation();
-  const isPlatform = location.pathname.startsWith("/platform/");
+  const isPlatform = location.pathname.startsWith("/platform/") || location.pathname.startsWith("/app/");
   const isWorkspace = isPlatform || location.pathname.startsWith("/coach/") || location.pathname.startsWith("/admin/");
-  const isAuth = location.pathname.startsWith("/auth/");
+  const isAuth = ["/login", "/signup", "/forgot-password", "/reset-password"].some((p) => location.pathname === p || location.pathname.startsWith(p + "/")) || location.pathname.startsWith("/invite/") || location.pathname.startsWith("/auth/");
   useEffect(() => {
     const hash = window.location.hash;
     if (hash) requestAnimationFrame(() => document.querySelector(hash)?.scrollIntoView());
@@ -1347,21 +1348,46 @@ function App() {
         <Route path="/" element={<><main><Hero /><Philosophy /><Pillars /><Labs /><Coaching /><Learning /><HRConsulting /><About /><Insights /><Contact /></main><Footer /></>} />
         <Route path="/about" element={<><AboutRoute /><Footer /></>} />
         <Route path="/labs" element={<><LabsRoute /><Footer /></>} />
+        <Route path="/labs/products" element={<><LabsRoute /><Footer /></>} />
+        <Route path="/labs/products/:slug" element={<><LabsRoute /><Footer /></>} />
+        <Route path="/labs/projects" element={<><LabsRoute /><Footer /></>} />
+        <Route path="/labs/institutions" element={<><LabsRoute /><Footer /></>} />
         <Route path="/learning" element={<><LearningRoute /><Footer /></>} />
-        <Route path="/hr" element={<><HRRoute /><Footer /></>} />
+        <Route path="/hr-consulting" element={<><HRRoute /><Footer /></>} />
+        <Route path="/hr" element={<Navigate to="/hr-consulting" replace />} />
         <Route path="/insights" element={<><CorporatePage kicker="THE THINKING ROOM" title="Ideas to take with you."><Insights /></CorporatePage><Footer /></>} />
         <Route path="/insights/:slug" element={<><InsightArticleRoute /><Footer /></>} />
         <Route path="/contact" element={<><CorporatePage kicker="START A CONVERSATION" title="Have an idea? Let’s make it happen."><Contact /></CorporatePage><Footer /></>} />
         <Route path="/privacy" element={<><LegalRoute /><Footer /></>} />
         <Route path="/terms" element={<><LegalRoute terms /><Footer /></>} />
-        <Route path="/auth/login" element={<PlatformAuth mode="login" />} />
-        <Route path="/auth/signup" element={<PlatformAuth mode="signup" />} />
-        <Route path="/auth/forgot" element={<PlatformAuth mode="forgot" />} />
-        <Route path="/auth/reset" element={<PlatformAuth mode="reset" />} />
-        <Route path="/auth/invite" element={<PlatformAuth mode="invite" />} />
-        <Route path="/platform/*" element={<PlatformShell />} />
-        <Route path="/coach/*" element={<RoleWorkspace role="coach" />} />
-        <Route path="/admin/*" element={<RoleWorkspace role="admin" />} />
+        <Route path="/legal/privacy" element={<><LegalRoute /><Footer /></>} />
+        <Route path="/legal/terms" element={<><LegalRoute terms /><Footer /></>} />
+
+        <Route path="/login" element={<PlatformAuth mode="login" />} />
+        <Route path="/signup" element={<PlatformAuth mode="signup" />} />
+        <Route path="/forgot-password" element={<PlatformAuth mode="forgot" />} />
+        <Route path="/reset-password" element={<PlatformAuth mode="reset" />} />
+        <Route path="/invite/:token" element={<PlatformAuth mode="invite" />} />
+
+        <Route path="/auth/login" element={<Navigate to="/login" replace />} />
+        <Route path="/auth/signup" element={<Navigate to="/signup" replace />} />
+        <Route path="/auth/forgot" element={<Navigate to="/forgot-password" replace />} />
+        <Route path="/auth/reset" element={<Navigate to="/reset-password" replace />} />
+        <Route path="/auth/invite" element={<Navigate to="/invite/mock" replace />} />
+        <Route path="/auth/*" element={<Navigate to="/login" replace />} />
+
+        <Route path="/platform/*" element={<Navigate to="/app" replace />} />
+        <Route path="/app/*" element={<PlatformShell />} />
+        <Route path="/coach/*" element={<Navigate to="/app/coach" replace />} />
+        <Route path="/admin/*" element={<Navigate to="/app/admin" replace />} />
+        <Route path="/app/coach" element={<RoleWorkspace role="coach" />} />
+        <Route path="/app/coach/*" element={<RoleWorkspace role="coach" />} />
+        <Route path="/app/admin" element={<RoleWorkspace role="admin" />} />
+        <Route path="/app/admin/tenants" element={<RoleWorkspace role="admin" />} />
+        <Route path="/app/admin/packs" element={<RoleWorkspace role="admin" />} />
+        <Route path="/app/admin/usage" element={<RoleWorkspace role="admin" />} />
+        <Route path="/app/admin/audit" element={<RoleWorkspace role="admin" />} />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
