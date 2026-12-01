@@ -28,7 +28,9 @@ fi
 
 # AI is optional: without a key every AI step uses the built-in, content-grounded answers.
 if blank "${AI_API_KEY:-}"; then export AI_PROVIDER=none AI_API_KEY=""; else export AI_PROVIDER=openai_compat; fi
-blank "${BREVO_API_KEY:-}" && unset BREVO_API_KEY || true
+# Email: a Brevo API key switches delivery to Brevo's HTTPS API (Render's free tier blocks SMTP ports);
+# without one, Nodemailer sends through SMTP (Gmail).
+if blank "${BREVO_API_KEY:-}"; then unset BREVO_API_KEY; export MAIL_TRANSPORT="${MAIL_TRANSPORT:-smtp}"; else export MAIL_TRANSPORT=brevo; fi
 
 echo "[start] migrating database"
 python scripts/migrate.py

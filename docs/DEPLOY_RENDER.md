@@ -32,7 +32,8 @@ Render's free web services block outgoing SMTP (ports 25, 465, 587). If sign-up 
 service log shows `smtp_verify_failed`, switch to Brevo's HTTPS API (free, 300 emails/day):
 
 1. brevo.com → Settings → Senders → add and verify your Gmail; Settings → SMTP & API → API keys → generate one.
-2. Render → `vidhwan-labs` → Environment: set `MAIL_TRANSPORT=brevo` and `BREVO_API_KEY=<the key>` → Save (it redeploys).
+2. Render → `vidhwan-labs` → Environment: set `BREVO_API_KEY` to the key → Save (it redeploys and switches to Brevo by itself).
+3. `MAIL_FROM` must be the sender you verified in Brevo.
 
 ## Free-tier limits
 

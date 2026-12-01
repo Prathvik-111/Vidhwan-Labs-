@@ -46,9 +46,8 @@ services:
         generateValue: true
       - key: MAIL_SERVICE_SECRET
         generateValue: true
-      # ---- email (Nodemailer + Gmail app password). If Render blocks SMTP, set MAIL_TRANSPORT=brevo + BREVO_API_KEY.
-      - key: MAIL_TRANSPORT
-        value: smtp
+      # ---- email: Nodemailer + Gmail app password by default. Render's free tier blocks SMTP, so set
+      #      BREVO_API_KEY (Brevo's free HTTPS API) and the service switches to Brevo automatically.
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
@@ -64,7 +63,7 @@ services:
       - key: MAIL_BRAND_NAME
         value: Vidhwan Labs
       - key: BREVO_API_KEY
-        sync: false               # optional; type "none" if you are using Gmail
+        sync: false               # Brevo API key (xkeysib-...); "none" = send through Gmail SMTP
       # ---- first platform admin (created once; safe to keep)
       - key: ADMIN_EMAIL
         sync: false
