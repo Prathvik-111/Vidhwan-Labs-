@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowLeft, BookOpen, Building2, CalendarDays, ChartNoAxesColumn, CircleHelp, ClipboardCheck, Cpu, FileText,
-  LayoutDashboard, Lock, LogOut, Menu, Settings, ShieldCheck, UserRound, Users, X,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, Building2, CalendarDays, ChartNoAxesColumn, CircleHelp, ClipboardCheck, Cpu, FileText, LayoutDashboard, Lock, LogOut, Menu, Settings, ShieldCheck, UserPlus, UserRound, Users, X } from "lucide-react";
 import { useSession, hasUnsavedDrafts } from "../state/session.jsx";
 import { useOnline } from "../state/hooks.js";
 import { can } from "../../shared/permissions.js";
@@ -34,6 +31,7 @@ function useNavItems() {
     if (can(role, "admin.console")) {
       items.push(
         { to: "/app/admin", end: true, key: "admin", icon: ShieldCheck, mobile: true },
+        ...(can(role, "admin.people.manage") ? [{ to: "/app/admin/people", key: "adminPeople", icon: UserPlus }] : []),
         { to: "/app/admin/tenants", key: "adminTenants", icon: Building2 },
         { to: "/app/admin/packs", key: "adminPacks", icon: BookOpen },
         { to: "/app/admin/usage", key: "adminUsage", icon: Cpu, mobile: true },

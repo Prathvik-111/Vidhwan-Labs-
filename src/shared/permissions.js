@@ -15,6 +15,7 @@ export const PERMISSIONS = Object.freeze({
   "admin.packs.lifecycle": ["platform_admin"],
   "admin.usage.read": ["tenant_admin", "platform_admin"],
   "admin.audit.read": ["tenant_admin", "platform_admin"],
+  "admin.people.manage": ["tenant_admin", "platform_admin"],
 });
 
 /** Scope notes rendered in docs/PERMISSIONS.md and enforced in the mock API. */
@@ -23,6 +24,7 @@ export const SCOPE_RULES = Object.freeze({
   "admin.tenants.read": "tenant_admin: own tenant only; platform_admin: all tenants (audited)",
   "admin.usage.read": "tenant_admin: own tenant aggregates only; platform_admin: all (audited)",
   "admin.audit.read": "tenant_admin: own tenant events; platform_admin: all",
+  "admin.people.manage": "tenant_admin: invite people and manage cohorts in own organisation; platform_admin: in the organisation they act in",
 });
 
 export function can(role, permission) {

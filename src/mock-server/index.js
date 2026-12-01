@@ -7,13 +7,14 @@ import { authRoutes } from "./handlers/auth.js";
 import { learnerRoutes } from "./handlers/learner.js";
 import { activityRoutes } from "./handlers/activities.js";
 import { operationsRoutes } from "./handlers/operations.js";
+import { peopleRoutes } from "./handlers/people.js";
 import { currentActor } from "./core.js";
 
 const REQUIRES_IDEMPOTENCY = new Set(["POST /assessments/:id/submit", "POST /activities/code/:id/submit", "DELETE /me"]);
 const NO_REPLAY = /^(POST|DELETE) \/auth\//;
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,64}$/;
 
-const table = Object.entries({ ...authRoutes, ...learnerRoutes, ...activityRoutes, ...operationsRoutes }).map(([signature, handler]) => {
+const table = Object.entries({ ...authRoutes, ...learnerRoutes, ...activityRoutes, ...operationsRoutes, ...peopleRoutes }).map(([signature, handler]) => {
   const [method, pattern] = signature.split(" ");
   const keys = [];
   const regex = new RegExp(`^${pattern.replace(/:[A-Za-z]+/g, (match) => { keys.push(match.slice(1)); return "([^/]+)"; })}$`);

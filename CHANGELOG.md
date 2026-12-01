@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added (2026-12-01)
+- **People** page for organisation admins (`/app/admin/people`): invite learners, coaches or admins by email (the mail service sends an invitation with a link) or as a shareable one-time link, optionally straight into a cohort; create cohorts with their packs; add or remove cohort members; see everyone in the organisation. English and Hindi.
+- Someone who already has an account (for example a student who signed up on their own) can sign in from an invitation and join the organisation (`POST /invites/{token}/accept`); they keep their personal workspace.
+- `GET /cohorts/{id}/members`; the `invite` email template in the mail service.
+
+### Fixed (2026-12-01)
+- Invitations to a suspended organisation kept working (lookup, sign-up and accept now refuse them).
+- Interview answers over 1000 characters were refused although the app allows 1500; the app accepted 8-9 character passwords the API refused (now 10 everywhere); the admin packs table widened the page on phones.
+- Signed-out pages no longer send requests that can only fail with 401.
+
 ### Added (2026-11-30, later)
 - The whole coach app runs on the real backend (ADR 12): learner home with the app's planner, assessments, quiz/lesson/code/conversation/speaking/reflection activities, resume review, coach console with CSV export, and the admin console (organisations, packs, AI usage, audit log). Migrations 013 (encrypted pack content, partial-credit scores) and 014 (file size follows the pack).
 - Placement coding problems carry real hidden tests and Python/Java harnesses for Judge0.

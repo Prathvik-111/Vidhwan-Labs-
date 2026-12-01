@@ -26,6 +26,8 @@ const FALLBACK_CODES = { 400: "VALIDATION_ERROR", 401: "UNAUTHENTICATED", 403: "
 // ---------------------------------------------------------------- transport
 let fetchImplPromise = null;
 let overrideFetch = null;
+// Endpoints that work without a session (sign-in, invitation lookup, public forms): never short-circuit them.
+const PUBLIC_PATH = /^\/?(auth|public|invites)\//;
 const loadMock = import.meta.env.VITE_API_BASE_URL ? null : () => import("../mock-server/index.js");
 export function setFetchImplementation(fn) { overrideFetch = fn; }
 
@@ -127,9 +129,15 @@ export async function apiRequest(path, options = {}) {
   // After a reload the access token (memory only) is gone: get a new one from the refresh cookie first,
   // instead of letting every first request fail with 401. Single flight, so parallel queries share it.
   let preRefreshed = false;
-  if (!usingMockApi && !accessToken && !_retried && !String(path).startsWith("auth/")) {
-    await refreshOnce().catch(() => false);
+  if (!usingMockApi && !accessToken && !_retried && !PUBLIC_PATH.test(String(path))) {
+    const renewed = await refreshOnce().catch(() => false);
     preRefreshed = true;
+    if (!renewed && !accessToken) {
+      // No session at all (signed out, or the refresh cookie expired): answer locally instead of sending a
+      // request that can only fail with 401.
+      if (notifyUnauthenticated) onUnauthenticated();
+      throw new ApiError({ status: 401, code: "UNAUTHENTICATED", requestId });
+    }
   }
   const headers = new Headers({ Accept: "application/json", "X-Request-Id": requestId });
   if (tenant && context.tenantId) headers.set("X-Tenant-Id", context.tenantId);

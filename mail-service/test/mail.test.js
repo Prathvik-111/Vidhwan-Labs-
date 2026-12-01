@@ -30,6 +30,7 @@ describe("templates", () => {
     const samples = {
       verify_email: { link, expiresMinutes: 1440 },
       password_reset: { link, expiresMinutes: 30 },
+      invite: { link, organisation: "Demo College", role: "learner", expiresDays: 7 },
       login_otp: { code: "042913", expiresMinutes: 10 },
       login_alert: { time: "2026-11-30T10:00:00Z", device: "Chrome on Windows", method: "password", resetLink: "https://app.vidhwan.test/forgot-password" },
     };
@@ -172,4 +173,15 @@ describe("HTTP server", () => {
     assert.equal((await fetch(`${base}/nope`)).status, 404);
     assert.equal((await fetch(`${base}/v1/send`)).status, 405);
   });
+});
+
+test("invite email escapes the organisation name and validates its fields", () => {
+  const link = "https://app.vidhwan.test/invite/abc";
+  const out = render("invite", { link, organisation: "<b>Evil</b> College", role: "coach", expiresDays: 7 }, CTX);
+  assert.ok(!out.html.includes("<b>Evil</b>") && out.html.includes("&lt;b&gt;Evil&lt;/b&gt;"));
+  assert.match(out.text, /as a coach/);
+  assert.match(out.text, /expires in 7 days/);
+  assert.throws(() => render("invite", { link, organisation: "X", role: "owner", expiresDays: 7 }, CTX), /role/);
+  assert.throws(() => render("invite", { link, organisation: "X\nBcc: a@b.c", role: "learner", expiresDays: 7 }, CTX), /organisation/);
+  assert.throws(() => render("invite", { link, organisation: "X", role: "learner", expiresDays: 99 }, CTX), /expiresDays/);
 });

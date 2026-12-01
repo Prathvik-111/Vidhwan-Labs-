@@ -185,7 +185,8 @@ async def signup(body: SignupIn, request: Request):
         if invite_tenant:  # validate the invite BEFORE touching users => no email-existence side channel
             invite = await conn.fetchrow(
                 "SELECT id, role, email_normalized, cohort_id FROM invites WHERE tenant_id=$1 AND token_hash=$2 "
-                "AND used_at IS NULL AND expires_at > now() FOR UPDATE", invite_tenant, hash_token(body.inviteToken))
+                "AND used_at IS NULL AND expires_at > now() "
+                "AND EXISTS (SELECT 1 FROM tenants t WHERE t.id=$1 AND t.status='active') FOR UPDATE", invite_tenant, hash_token(body.inviteToken))
             if invite is None or (invite["email_normalized"] and invite["email_normalized"] != body.email):
                 raise err("INVALID_INVITE")
         # An invite addressed to this exact email already proves ownership of the address.

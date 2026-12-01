@@ -242,11 +242,11 @@ async def get_invite(token: str):
         raise err("INVALID_INVITE")
     async with db.tx(actor_id=None, tenant_id=tenant_id, role="system") as conn:
         row = await conn.fetchrow(
-            "SELECT i.role,i.email_normalized,i.expires_at,i.used_at,t.name "
+            "SELECT i.role,i.email_normalized,i.expires_at,i.used_at,t.name,t.status "
             "FROM invites i JOIN tenants t ON t.id=i.tenant_id "
             "WHERE i.tenant_id=$1 AND i.token_hash=$2",
             tenant_id, hash_token(token))
-    if not row or row["used_at"] or row["expires_at"] <= datetime.now(timezone.utc):
+    if not row or row["used_at"] or row["expires_at"] <= datetime.now(timezone.utc) or row["status"] != "active":
         raise err("INVALID_INVITE")
     return ok({"tenantName": row["name"], "role": row["role"]})
 

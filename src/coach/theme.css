@@ -805,3 +805,15 @@
 /* large-text preference (Settings → Text size) */
 .vc-text-large .vc-app { font-size: 17px; }
 .vc-text-large .vc-app .vc-main { zoom: 1.12; }
+
+/* ---------------------------------------------------------------- organisation people */
+.vc-app .vc-people-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; margin-bottom: 20px; }
+.vc-app .vc-people-grid form { display: grid; gap: 4px; }
+.vc-app .vc-people-grid form .vc-btn { justify-self: start; margin-top: 4px; }
+.vc-app .vc-people-packs { display: grid; gap: 8px; margin: 4px 0 12px; }
+.vc-app .vc-people-packs > legend { margin-bottom: 8px; color: var(--c-ink); font-size: 14px; font-weight: 600; }
+.vc-app .vc-invite-link { display: grid; gap: 10px; margin-top: 18px; padding: 16px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface-2); }
+.vc-app .vc-invite-link p { margin: 0; }
+.vc-app .vc-invite-link code { display: block; padding: 10px 12px; border-radius: var(--r-sm, 8px); background: var(--c-surface); color: var(--c-ink); font-size: 13px; overflow-wrap: anywhere; }
+.vc-app .vc-invite-link .vc-btn { justify-self: start; }
+.vc-app .vc-people-cohort .vc-filters { margin-bottom: 18px; }

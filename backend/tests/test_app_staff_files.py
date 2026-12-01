@@ -130,3 +130,57 @@ def test_tenant_admin_console_is_scoped_to_their_tenant(client, app_packs):
     assert {r["id"] for r in nxt}.isdisjoint({r["id"] for r in audit["data"]})
     assert client.get(f"{API}/admin/audit", params={"cursor": "nope"}, headers=admin.h()).status_code == 400
     assert client.get(f"{API}/admin/tenants", headers=coach.h()).status_code == 403
+
+
+def test_admin_invites_by_email_and_an_existing_account_can_accept(client, mail, app_packs):
+    from app.core import mailer
+    admin, coach, idle, learner, cid = _org(client)
+    tid = admin.tenant_id
+    # someone who signed up on their own first (personal workspace)
+    student = make_user(client, "selfsignup")
+    r = client.post(f"{API}/tenants/{tid}/invites", headers=admin.h(), json={"role": "learner", "email": student.email, "cohortId": cid})
+    d = r.json()["data"]
+    assert r.status_code == 201 and d["emailSent"] and d["inviteUrl"].endswith(f"/invite/{d['inviteToken']}")
+    client.portal.call(mailer.drain)
+    sent = mail.to(student.email, "invite")
+    assert sent and sent[-1][1]["link"] == d["inviteUrl"] and sent[-1][1]["role"] == "learner" and sent[-1][1]["expiresDays"] == 7
+    assert client.get(f"{API}/invites/{d['inviteToken']}").json()["data"]["role"] == "learner"
+    # an invite addressed to someone else is refused, like a bad link
+    other = make_user(client, "other")
+    assert client.post(f"{API}/invites/{d['inviteToken']}/accept", headers=other.h()).json()["error"]["code"] == "INVALID_INVITE"
+    r = client.post(f"{API}/invites/{d['inviteToken']}/accept", headers=student.h())
+    assert r.status_code == 200 and r.json()["data"]["tenantId"] == tid, r.text
+    roles = {m["tenantId"]: m["role"] for m in client.get(f"{API}/me", headers=student.h()).json()["data"]["memberships"]}
+    assert roles[tid] == "learner" and roles[student.tenant_id] == "learner"          # keeps their personal workspace
+    members = client.get(f"{API}/cohorts/{cid}/members", headers=admin.h()).json()["data"]
+    assert {m["userId"] for m in members} >= {student.user_id, learner.user_id, coach.user_id}
+    assert client.post(f"{API}/invites/{d['inviteToken']}/accept", headers=student.h()).json()["error"]["code"] == "INVALID_INVITE"  # used
+    again = client.post(f"{API}/tenants/{tid}/invites", headers=admin.h(), json={"role": "learner"}).json()["data"]
+    r = client.post(f"{API}/invites/{again['inviteToken']}/accept", headers=student.h())
+    assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "already_member"
+
+
+def test_people_endpoints_are_admin_only_and_tenant_scoped(client, app_packs):
+    admin, coach, idle, learner, cid = _org(client)
+    assert client.post(f"{API}/tenants/{admin.tenant_id}/invites", headers=coach.h(), json={"role": "learner"}).status_code == 403
+    assert client.get(f"{API}/cohorts/{cid}/members", headers=coach.h()).status_code == 403
+    outsider, *_ = _org(client)
+    assert client.get(f"{API}/cohorts/{cid}/members", headers=outsider.h()).status_code == 404
+    assert client.post(f"{API}/tenants/{admin.tenant_id}/invites", headers=outsider.h(), json={"role": "learner"}).status_code == 404
+    r = client.post(f"{API}/tenants/{admin.tenant_id}/invites", headers=admin.h(), json={"role": "learner", "cohortId": str(uuid.uuid4())})
+    assert r.status_code == 422 and r.json()["error"]["fieldErrors"]["cohortId"] == "invalid"
+    assert client.post(f"{API}/tenants/{admin.tenant_id}/invites", headers=admin.h(), json={"role": "owner"}).status_code == 422
+    solo = make_user(client, "solo")                                       # a personal workspace cannot invite people
+    owner_sql("UPDATE memberships SET role='tenant_admin' WHERE tenant_id=$1", uuid.UUID(solo.tenant_id))
+    assert client.post(f"{API}/tenants/{solo.tenant_id}/invites", headers=solo.h(), json={"role": "learner"}).status_code == 404
+
+
+def test_invites_to_a_suspended_organisation_stop_working(client, app_packs):
+    admin, *_ = _org(client)
+    token = client.post(f"{API}/tenants/{admin.tenant_id}/invites", headers=admin.h(), json={"role": "learner"}).json()["data"]["inviteToken"]
+    owner_sql("UPDATE tenants SET status='suspended' WHERE id=$1", uuid.UUID(admin.tenant_id))
+    assert client.get(f"{API}/invites/{token}").status_code == 400
+    r = client.post(f"{API}/auth/signup", json={"email": f"late-{uuid.uuid4().hex[:6]}@example.com", "password": "Correct-Horse-41", "inviteToken": token})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "INVALID_INVITE"
+    someone = make_user(client, "late")
+    assert client.post(f"{API}/invites/{token}/accept", headers=someone.h()).status_code == 400

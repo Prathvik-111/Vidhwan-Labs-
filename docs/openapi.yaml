@@ -489,6 +489,40 @@ paths:
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
+  /cohorts/{id}/members:
+    get:
+      operationId: getCohortsIdMembers
+      tags: [people]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: postCohortsIdMembers
+      tags: [people]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"userId":{"type":"string"},"role":{"type":"string"}},"required":["userId","role"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /cohorts/{id}/members/{userId}:
+    delete:
+      operationId: deleteCohortsIdMembersUserId
+      tags: [people]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: userId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
   /consents:
     get:
       operationId: getConsents
@@ -600,6 +634,16 @@ paths:
       operationId: getInvitesToken
       tags: [auth]
       security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /invites/{token}/accept:
+    post:
+      operationId: postInvitesTokenAccept
+      tags: [people]
       parameters:
         - { name: token, in: path, required: true, schema: { type: string } }
         - { $ref: '#/components/parameters/RequestId' }
@@ -784,6 +828,51 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/RequestId' }
       requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string","nullable":true},"organisation":{"type":"string","nullable":true},"enquiryType":{"type":"string"},"message":{"type":"string"},"privacyAccepted":{"type":"boolean"}},"required":["name","email","phone","organisation","enquiryType","message","privacyAccepted"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /tenants/{tenantId}/cohorts:
+    get:
+      operationId: getTenantsTenantIdCohorts
+      tags: [people]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: postTenantsTenantIdCohorts
+      tags: [people]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"name":{"type":"string"},"enabledPacks":{"type":"array"}},"required":["name"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /tenants/{tenantId}/invites:
+    post:
+      operationId: postTenantsTenantIdInvites
+      tags: [people]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"role":{"type":"string"},"email":{"type":"string"},"cohortId":{"type":"string"},"expiresInDays":{"type":"integer"}},"required":["role"]} } } }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /tenants/{tenantId}/members:
+    get:
+      operationId: getTenantsTenantIdMembers
+      tags: [people]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }

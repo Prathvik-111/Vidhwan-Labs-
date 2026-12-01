@@ -67,7 +67,7 @@ function useAuthForm(initial, validators) {
 
 /** Where to land after any successful sign-in (password or emailed code). */
 function landingFor(data, next) {
-  if (next && next.startsWith("/app")) return next;
+  if (next && (next.startsWith("/app") || /^\/invite\/[\w.-]+$/.test(next))) return next;   // relative paths only
   const role = data.memberships[0]?.role;
   return role === "coach" ? "/app/coach" : role === "learner" ? "/app" : "/app/admin";
 }
@@ -202,10 +202,23 @@ export function SignupPage({ invite = false }) {
   const { t } = useTranslation();
   useDocumentTitle(t(invite ? "auth.inviteTitle" : "auth.signupTitle"));
   const fieldMessage = useFieldMessage();
-  const { signup } = useSession();
+  const session = useSession();
+  const { signup } = session;
   const navigate = useNavigate();
   const { token } = useParams();
   const [inviteInfo, setInviteInfo] = useState(null);
+  const [joinError, setJoinError] = useState(null);
+  const [joining, setJoining] = useState(false);
+  const accept = async () => {
+    setJoining(true);
+    setJoinError(null);
+    try {
+      const { data } = await api.post(`invites/${encodeURIComponent(token)}/accept`, {}, { tenant: false });
+      await session.refreshMe();
+      session.switchTenant(data.tenantId);
+      navigate("/app", { replace: true });
+    } catch (error) { setJoinError(error); } finally { setJoining(false); }
+  };
   const [inviteError, setInviteError] = useState(null);
   const [generic, setGeneric] = useState(false);
   const [pendingEmail, setPendingEmail] = useState(null);
@@ -234,6 +247,22 @@ export function SignupPage({ invite = false }) {
   if (invite && inviteError) {
     return <AuthLayout><div className="vc-auth-success"><h1>{t("auth.inviteInvalidTitle")}</h1><span>{t("auth.inviteInvalidBody")}</span><Link className="vc-btn vc-btn-secondary" to="/login">{t("auth.backToLogin")}</Link></div></AuthLayout>;
   }
+  if (invite && inviteInfo && session.status === "ready") {
+    const already = joinError?.details?.reason === "already_member";
+    return (
+      <AuthLayout>
+        <div className="vc-auth-success">
+          <div><MailCheck size={24} aria-hidden="true" /></div>
+          <h1>{t("auth.inviteAcceptTitle", { tenant: inviteInfo.tenantName })}</h1>
+          <span>{t("auth.inviteAcceptBody", { email: session.user?.email ?? "", role: t(`roles.${inviteInfo.role}`) })}</span>
+          {already ? <Notice>{t("auth.inviteAlreadyMember", { tenant: inviteInfo.tenantName })}</Notice> : <ErrorBanner error={joinError} />}
+          {already ? <Link className="vc-btn vc-btn-primary" to="/app">{t("auth.inviteGoToApp")}</Link>
+            : <button type="button" className="vc-auth-submit" onClick={accept} disabled={joining}>{joining ? t("common.working") : t("auth.inviteAcceptCta")} <ArrowRight size={15} aria-hidden="true" /></button>}
+          <span className="vc-hint">{t("auth.inviteNotYou")}</span>
+        </div>
+      </AuthLayout>
+    );
+  }
   if (pendingEmail) {
     return <AuthLayout><CheckEmailPanel email={pendingEmail} title={t("auth.verifySentTitle")} body={t("auth.verifySentBody")} /></AuthLayout>;
   }
@@ -259,7 +288,7 @@ export function SignupPage({ invite = false }) {
           <span>{t("auth.acceptTerms")} <Link to="/legal/terms">{t("auth.terms")}</Link> · <Link to="/legal/privacy">{t("auth.privacy")}</Link></span>
         </label>
         <button className="vc-auth-submit" type="submit" disabled={mutation.pending}>{mutation.pending ? t("common.working") : t(invite ? "auth.inviteCta" : "auth.signupCta")} <ArrowRight size={15} aria-hidden="true" /></button>
-        <p className="vc-auth-switch"><Link to="/login">{t("auth.backToLogin")}</Link></p>
+        <p className="vc-auth-switch">{invite ? <Link to={`/login?next=${encodeURIComponent(`/invite/${token}`)}`}>{t("auth.inviteHaveAccount")}</Link> : <Link to="/login">{t("auth.backToLogin")}</Link>}</p>
       </form>
     </AuthLayout>
   );

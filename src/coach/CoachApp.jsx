@@ -12,7 +12,7 @@ import { HomePage, PlanPage, PracticePage, ProgressPage } from "./pages/LearnerP
 import { AssessmentListPage, AssessmentPage } from "./pages/AssessmentPages.jsx";
 import { ActivityPage } from "./pages/ActivityPages.jsx";
 import { ProfilePage, ResumePage, SettingsPage } from "./pages/AccountPages.jsx";
-import { AdminAuditPage, AdminOverviewPage, AdminPacksPage, AdminTenantsPage, AdminUsagePage, CoachDashboardPage } from "./pages/StaffPages.jsx";
+import { AdminAuditPage, AdminOverviewPage, AdminPacksPage, AdminPeoplePage, AdminTenantsPage, AdminUsagePage, CoachDashboardPage } from "./pages/StaffPages.jsx";
 import { useDocumentTitle } from "./state/hooks.js";
 
 function AppIndex() {
@@ -74,6 +74,7 @@ export default function CoachApp() {
           <Route path="settings" element={<SettingsPage />} />
           <Route path="coach" element={<RequirePermission permission="coach.cohorts.read"><CoachDashboardPage /></RequirePermission>} />
           <Route path="admin" element={<RequirePermission permission="admin.console"><AdminOverviewPage /></RequirePermission>} />
+          <Route path="admin/people" element={<RequirePermission permission="admin.people.manage"><AdminPeoplePage /></RequirePermission>} />
           <Route path="admin/tenants" element={<RequirePermission permission="admin.tenants.read"><AdminTenantsPage /></RequirePermission>} />
           <Route path="admin/packs" element={<RequirePermission permission="admin.packs.read"><AdminPacksPage /></RequirePermission>} />
           <Route path="admin/usage" element={<RequirePermission permission="admin.usage.read"><AdminUsagePage /></RequirePermission>} />

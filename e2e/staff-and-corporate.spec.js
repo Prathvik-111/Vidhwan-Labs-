@@ -26,6 +26,38 @@ test.describe("coach and admin", () => {
     await expect(page.locator("table tbody tr").first()).toBeVisible();
   });
 
+  test("tenant admin creates a cohort, assigns a coach and invites people", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page, "admin@demo.test");
+    await page.goto("/app/admin/people");
+    await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+    await page.getByLabel("Cohort name").fill("CSE 2027");
+    await page.getByRole("button", { name: "Create cohort" }).click();
+    const cohortPicker = page.locator(".vc-filters select").first();
+    await expect(cohortPicker).toHaveValue(/.+/);
+    await expect(cohortPicker.locator("option:checked")).toHaveText(/CSE 2027/);
+    await expect(page.getByText("Nobody is in this cohort yet.")).toBeVisible();
+    await page.getByLabel("Add a person").selectOption({ label: "Meera Iyer · Coach" });
+    await page.getByRole("button", { name: "Add to cohort" }).click();
+    await expect(page.getByRole("row", { name: /Meera Iyer/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Create invitation link" }).click();
+    const link = page.locator(".vc-invite-link code");
+    await expect(link).toContainText("/invite/");
+    const invitePath = new URL(await link.textContent()).pathname;
+    await page.getByLabel(/Email addresses/).fill("new.student@college.test, not-an-email");
+    await page.getByRole("button", { name: "Send invitations" }).click();
+    await expect(page.getByText("not-an-email is not a valid email address.")).toBeVisible();
+    await page.getByLabel(/Email addresses/).fill("new.student@college.test");
+    await page.getByRole("button", { name: "Send invitations" }).click();
+    await expect(page.getByText("new.student@college.test · invitation sent")).toBeVisible();
+    // opening an invitation while signed in offers to join (this admin is already a member)
+    await page.goto(invitePath);
+    await expect(page.getByRole("heading", { name: /Join / })).toBeVisible();
+    await page.getByRole("button", { name: "Accept and join" }).click();
+    await expect(page.getByText(/already a member of/)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("tenant admin sees only their own organisation", async ({ page }) => {
     await login(page, "admin@demo.test");
     await page.goto("/app/admin/tenants");

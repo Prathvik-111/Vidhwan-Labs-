@@ -116,6 +116,32 @@ const TEMPLATES = {
     };
   },
 
+  invite(data, ctx) {
+    const link = requireLink(data, "link", ctx);
+    const organisation = typeof data.organisation === "string" ? data.organisation.trim() : "";
+    if (!organisation || organisation.length > 120 || /[\r\n]/.test(organisation)) throw new TemplateError("organisation", "invalid");
+    const roles = { learner: "a learner", coach: "a coach", tenant_admin: "an administrator" };
+    const role = roles[data.role];
+    if (!role) throw new TemplateError("role", "invalid");
+    const days = data.expiresDays;
+    if (!Number.isInteger(days) || days < 1 || days > 30) throw new TemplateError("expiresDays", "invalid");
+    const expires = days === 1 ? "1 day" : `${days} days`;
+    const footer = "If you weren't expecting this invitation, you can ignore this email. Nothing happens unless you open the link.";
+    return {
+      subject: `${organisation} invited you to ${ctx.brandName}`,
+      text: `You're invited\n\n${organisation} invited you to join ${ctx.brandName} as ${role}. Open this link to accept (sign in or create an account with this email address):\n\n${link}\n\nThe invitation expires in ${expires}.\n\n${footer}\n`,
+      html: layout(ctx, {
+        heading: "You're invited",
+        paragraphs: [
+          `${escapeHtml(organisation)} invited you to join ${escapeHtml(ctx.brandName)} as ${role}.`,
+          `Sign in or create an account with this email address to accept. The invitation expires in ${escapeHtml(expires)}.`,
+        ],
+        button: { href: link, label: "Accept invitation" },
+        footer,
+      }),
+    };
+  },
+
   login_otp(data, ctx) {
     const code = data.code;
     if (typeof code !== "string" || !/^\d{6}$/.test(code)) throw new TemplateError("code", "invalid");
