@@ -28,7 +28,7 @@ test("sends one transactional email with the API key header and no extra recipie
 test("a rejected key or failed send surfaces the HTTP status like an SMTP code", async () => {
   const fetchImpl = async () => new Response(JSON.stringify({ code: "unauthorized", message: "Key not found" }), { status: 401 });
   const t = createBrevoTransport({ apiKey: "xkeysib-bad-key-0000000", fetchImpl });
-  await assert.rejects(t.verify(), (error) => error.responseCode === 401 && error.code === "unauthorized");
+  await assert.rejects(t.verify(), (error) => error.responseCode === 401 && error.code === "unauthorized" && error.reason === "Key not found");
   await assert.rejects(t.sendMail({ from: "x@y.co", to: "a@b.co", subject: "s", text: "t", html: "h" }), (error) => error.responseCode === 401);
 });
 
@@ -37,6 +37,7 @@ test("config: brevo needs a key but no SMTP host; smtp stays the default", () =>
   const brevo = loadConfig({ ...base, MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "xkeysib-real-looking-key-1234" });
   assert.equal(brevo.transport, "brevo");
   assert.equal(brevo.brevo.apiKey, "xkeysib-real-looking-key-1234");
+  assert.equal(loadConfig({ ...base, MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "  xkeysib-real-looking-key-1234\n" }).brevo.apiKey, "xkeysib-real-looking-key-1234");
   assert.throws(() => loadConfig({ ...base, MAIL_TRANSPORT: "brevo" }), /BREVO_API_KEY/);
   assert.throws(() => loadConfig({ ...base, MAIL_TRANSPORT: "carrier-pigeon", BREVO_API_KEY: "x".repeat(30) }), /MAIL_TRANSPORT/);
   assert.throws(() => loadConfig(base), /SMTP_HOST/);

@@ -13,10 +13,12 @@ export function parseFrom(from) {
 }
 
 class BrevoError extends Error {
-  constructor(status, code) {
+  constructor(status, code, reason) {
     super(`brevo_${status}`);
     this.responseCode = status;   // logged by the server, like an SMTP response code
     this.code = code;
+    // Brevo's own explanation (e.g. "Key not found", "unrecognised IP address"); it never contains the key.
+    this.reason = typeof reason === "string" ? reason.slice(0, 200) : undefined;
   }
 }
 
@@ -29,7 +31,7 @@ export function createBrevoTransport({ apiKey, timeoutMs = 15_000, fetchImpl = g
     });
     let body = null;
     try { body = await response.json(); } catch { body = null; }
-    if (!response.ok) throw new BrevoError(response.status, body?.code ?? "error");
+    if (!response.ok) throw new BrevoError(response.status, body?.code ?? "error", body?.message);
     return body;
   };
 

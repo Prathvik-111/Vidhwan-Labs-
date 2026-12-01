@@ -10,7 +10,7 @@ const transport = config.transport === "brevo" ? createBrevoTransport(config.bre
 // Not fatal: the provider may be briefly unreachable while the stack starts.
 transport.verify().then(
   () => console.log(JSON.stringify({ level: "info", event: "smtp_ready", transport: config.transport, host: config.transport === "brevo" ? "api.brevo.com" : config.smtp.host })),
-  (error) => console.error(JSON.stringify({ level: "error", event: "smtp_verify_failed", code: error?.responseCode ?? error?.code ?? "unknown" })),
+  (error) => console.error(JSON.stringify({ level: "error", event: "smtp_verify_failed", transport: config.transport, code: error?.responseCode ?? error?.code ?? "unknown", reason: error?.reason })),
 );
 
 const server = createMailServer({ config, transport });

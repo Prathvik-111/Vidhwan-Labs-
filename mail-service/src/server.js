@@ -77,7 +77,7 @@ export function createMailServer({ config, transport, log = defaultLogger, now =
         return reply(res, 200, { status: "sent", messageId: info?.messageId ?? null });
       } catch (error) {
         // SMTP error text can include server banners; log only the class + SMTP response code.
-        log({ level: "error", event: "smtp_failed", template, requestId, code: error?.responseCode ?? error?.code ?? "unknown", ms: Date.now() - started });
+        log({ level: "error", event: "smtp_failed", template, requestId, code: error?.responseCode ?? error?.code ?? "unknown", reason: error?.reason, ms: Date.now() - started });
         return reply(res, 502, { error: "delivery_failed" });
       }
     } catch (error) {

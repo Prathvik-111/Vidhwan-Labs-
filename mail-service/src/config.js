@@ -21,7 +21,7 @@ export function loadConfig(env = process.env) {
   }
   const transport = (env.MAIL_TRANSPORT || "smtp").toLowerCase();
   if (!["smtp", "brevo"].includes(transport)) throw new Error("MAIL_TRANSPORT must be smtp or brevo");
-  const brevoKey = env.BREVO_API_KEY ?? "";
+  const brevoKey = (env.BREVO_API_KEY ?? "").trim();   // pasted keys often carry a stray space or newline
   if (transport === "brevo" && (brevoKey.length < 20 || PLACEHOLDER.test(brevoKey))) {
     throw new Error("BREVO_API_KEY is required when MAIL_TRANSPORT=brevo");
   }

@@ -23,6 +23,7 @@ def test_serves_the_site_without_shadowing_the_api(client, tmp_path, monkeypatch
     assert c.get("/sw.js").headers["cache-control"] == "no-cache"
     assert c.get("/../../etc/passwd").text.startswith("<!doctype html>")    # never escapes the folder
     assert c.get("/healthz").json() == {"status": "ok"}
+    assert c.head("/").status_code == 200   # platform health probes use HEAD
     api = c.get("/api/v1/does-not-exist")
     assert api.status_code == 404 and api.json()["error"]["code"] == "NOT_FOUND"
     assert c.get("/api/v1/me").status_code == 401                            # API still answers, still JSON

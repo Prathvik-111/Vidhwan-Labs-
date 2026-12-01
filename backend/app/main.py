@@ -124,7 +124,7 @@ def _mount_website(app: FastAPI, root: Path) -> None:
         log.warning("STATIC_DIR %s has no index.html; website not served", root)
         return
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def website(path: str):
         if path == "api" or path.startswith("api/"):
             return error_response("NOT_FOUND")
