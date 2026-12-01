@@ -1,0 +1,13 @@
+# Keep build contexts small and free of local secrets/state.
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+dist
+backend/uploads
+scripts/real-stack/.run
+test-results
+playwright-report
+**/.env
+**/.env.*
+!**/.env.example

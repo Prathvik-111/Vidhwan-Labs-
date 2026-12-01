@@ -1,11 +1,12 @@
 """App factory: wires middleware, error handlers and module routers. Run: uvicorn app.main:app"""
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .core import db, mailer
@@ -35,6 +36,9 @@ from .modules.tenants.router import router as tenants_router
 from .modules.users.router import router as users_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+log = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
@@ -98,7 +102,40 @@ def create_app() -> FastAPI:
         body = render_metrics()
         return PlainTextResponse(body, media_type="text/plain; version=0.0.4")
 
+    if getattr(s, "static_dir", ""):
+        _mount_website(app, Path(s.static_dir))
     return app
+
+
+# Same policy as public/_headers, with the API on the same origin.
+WEB_CSP = ("default-src 'self'; script-src 'self' https://www.googletagmanager.com; "
+           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+           "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; "
+           "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; "
+           "manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
+def _mount_website(app: FastAPI, root: Path) -> None:
+    """Serve the static build (website + learning app) for every path the API does not own. Registered last, so
+    API routes, /healthz and /readyz always win. Unknown paths get index.html (the client router handles them)."""
+    root = root.resolve()
+    index = root / "index.html"
+    if not index.is_file():
+        log.warning("STATIC_DIR %s has no index.html; website not served", root)
+        return
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def website(path: str):
+        if path == "api" or path.startswith("api/"):
+            return error_response("NOT_FOUND")
+        target = (root / path).resolve() if path else index
+        if not (target.is_file() and target.is_relative_to(root)):
+            target = index
+        immutable = target.parent.name == "assets"
+        headers = {"Content-Security-Policy": WEB_CSP, "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
+                   "Referrer-Policy": "strict-origin-when-cross-origin",
+                   "Cache-Control": "public, max-age=31536000, immutable" if immutable else "no-cache"}
+        return FileResponse(target, headers=headers)
 
 
 app = create_app()

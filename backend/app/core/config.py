@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     virus_scan_endpoint: str = ""
     corporate_database_url: str = ""
     metrics_enabled: bool = True
+    # Optional: serve the built website + learning app from this process (single-service deploys, e.g. Render free).
+    static_dir: str = ""
 
     @model_validator(mode="after")
     def _prod_checks(self):

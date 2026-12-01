@@ -24,7 +24,12 @@ async def main() -> None:
                                else "CREATE ROLE vidhwan_app NOLOGIN")
         elif pw:
             await conn.execute(f"ALTER ROLE vidhwan_app LOGIN PASSWORD {_lit(pw)}")
-        await conn.execute("ALTER ROLE vidhwan_app NOBYPASSRLS NOSUPERUSER")
+        # Row-level security only protects data if the app role can neither bypass it nor act as superuser.
+        # New roles have neither attribute; only a superuser may change them, so check instead of always altering
+        # (managed databases such as Render's do not give the owner superuser rights).
+        attrs = await conn.fetchrow("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname='vidhwan_app'")
+        if attrs["rolsuper"] or attrs["rolbypassrls"]:
+            await conn.execute("ALTER ROLE vidhwan_app NOBYPASSRLS NOSUPERUSER")
         await conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations(version text PRIMARY KEY, applied_at timestamptz DEFAULT now())")
         done = {r["version"] for r in await conn.fetch("SELECT version FROM schema_migrations")}
         for f in sorted(MIG_DIR.glob("*.sql")):

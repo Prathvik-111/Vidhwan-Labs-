@@ -19,8 +19,14 @@ export function loadConfig(env = process.env) {
   if (secret.length < 32 || PLACEHOLDER.test(secret)) {
     throw new Error("MAIL_SERVICE_SECRET must be at least 32 random characters (and match the backend's value)");
   }
+  const transport = (env.MAIL_TRANSPORT || "smtp").toLowerCase();
+  if (!["smtp", "brevo"].includes(transport)) throw new Error("MAIL_TRANSPORT must be smtp or brevo");
+  const brevoKey = env.BREVO_API_KEY ?? "";
+  if (transport === "brevo" && (brevoKey.length < 20 || PLACEHOLDER.test(brevoKey))) {
+    throw new Error("BREVO_API_KEY is required when MAIL_TRANSPORT=brevo");
+  }
   const smtpHost = env.SMTP_HOST ?? "";
-  if (!smtpHost) throw new Error("SMTP_HOST is required");
+  if (transport === "smtp" && !smtpHost) throw new Error("SMTP_HOST is required");
   const from = env.MAIL_FROM ?? "";
   if (!from) throw new Error("MAIL_FROM is required, e.g. \"Vidhwan Labs <no-reply@yourdomain.com>\"");
   const smtpPort = int(env.SMTP_PORT, 587, "SMTP_PORT");
@@ -39,6 +45,9 @@ export function loadConfig(env = process.env) {
     brandName: env.MAIL_BRAND_NAME || "Vidhwan Labs",
     // Links inside emails must point at one of these origins. Empty = any https origin.
     linkOrigins,
+    // "smtp" (Nodemailer) or "brevo" (HTTPS API, for hosts that block SMTP ports)
+    transport,
+    brevo: transport === "brevo" ? { apiKey: brevoKey } : null,
     smtp: {
       host: smtpHost,
       port: smtpPort,

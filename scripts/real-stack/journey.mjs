@@ -4,8 +4,11 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 
-const APP = "http://localhost:5175";
-const INBOX = path.join(path.dirname(new URL(import.meta.url).pathname), ".run", "inbox");
+// Defaults match scripts/real-stack/up.sh; override to test another deployment (e.g. the single Render service).
+const APP = (process.env.JOURNEY_APP || "http://localhost:5175").replace(/\/+$/, "");
+const API = (process.env.JOURNEY_API || (process.env.JOURNEY_APP ? APP : "http://localhost:8000")).replace(/\/+$/, "");
+const INBOX = process.env.JOURNEY_INBOX || path.join(path.dirname(new URL(import.meta.url).pathname), ".run", "inbox");
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const SHOTS = process.argv[2] || path.join(path.dirname(new URL(import.meta.url).pathname), ".run", "shots");
 fs.mkdirSync(SHOTS, { recursive: true });
 const email = `learner.${Date.now()}@vidhwanlabs.test`;
@@ -26,7 +29,7 @@ async function waitMail(to, match, after) {
   }
   throw new Error(`no email for ${to} matching ${match}`);
 }
-const linkIn = (m, pathPart) => { const u = (m.text + m.html).match(new RegExp(`http://localhost:5175${pathPart}[^\\s"'<>]+`)); if (!u) throw new Error(`no ${pathPart} link in "${m.subject}"`); return u[0].replace(/&amp;/g, "&"); };
+const linkIn = (m, pathPart) => { const u = (m.text + m.html).match(new RegExp(`${escapeRe(APP)}${pathPart}[^\\s"'<>]+`)); if (!u) throw new Error(`no ${pathPart} link in "${m.subject}"`); return u[0].replace(/&amp;/g, "&"); };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -104,7 +107,7 @@ try {
   await step("the same code cannot be used twice", async () => {
     const m = mailsFor(email).filter((x) => /\b\d{6}\b/.test(x.text)).pop();
     const code = m.text.match(/\b(\d{6})\b/)[1];
-    const r = await page.request.post("http://localhost:8000/api/v1/auth/otp/verify", { data: { email, code }, failOnStatusCode: false });
+    const r = await page.request.post(`${API}/api/v1/auth/otp/verify`, { data: { email, code }, failOnStatusCode: false });
     if (r.status() < 400) throw new Error(`reused code accepted: ${r.status()}`);
     console.log("   reuse ->", r.status(), (await r.json()).error?.code);
   });
@@ -131,7 +134,7 @@ try {
     await page.waitForURL(/\/app/, { timeout: 15000 });
   });
   await step("old password no longer works", async () => {
-    const r = await page.request.post("http://localhost:8000/api/v1/auth/login", { data: { email, password: PW1 }, failOnStatusCode: false });
+    const r = await page.request.post(`${API}/api/v1/auth/login`, { data: { email, password: PW1 }, failOnStatusCode: false });
     if (r.status() !== 401) throw new Error(`old password status ${r.status()}`);
   });
   await step("signing in from a new browser sends a new-device alert", async () => {

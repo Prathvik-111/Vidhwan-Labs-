@@ -43,7 +43,9 @@ async function getFetch() {
 
 function buildUrl(path, query) {
   const clean = String(path).replace(/^\/+/, "");
-  const base = usingMockApi ? "http://mock.local/api/v1/" : `${configuredBaseUrl.replace(/\/+$/, "").replace(/\/api\/v1$/, "")}/api/v1/`;
+  // VITE_API_BASE_URL may be a full origin, or "/" when the API is served from the same address as the site.
+  const apiRoot = /^https?:\/\//i.test(configuredBaseUrl) ? configuredBaseUrl : `${globalThis.location?.origin ?? ""}${configuredBaseUrl}`;
+  const base = usingMockApi ? "http://mock.local/api/v1/" : `${apiRoot.replace(/\/+$/, "").replace(/\/api\/v1$/, "")}/api/v1/`;
   const url = new URL(clean, base);
   for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
   return url.toString();

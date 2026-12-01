@@ -1,0 +1,90 @@
+# Render Blueprint: the whole Vidhwan Labs stack on Render's free tier.
+#   One web service (website + learning app + API + Nodemailer mail service) and one Postgres database.
+# Render -> New -> Blueprint -> this repository. Fill in the values it asks for (marked sync: false).
+# Free-tier notes: the service sleeps after ~15 min idle (first visit ~1 min); the free database expires
+# 30 days after creation; uploaded files are temporary; code execution (Judge0) is not included.
+
+services:
+  - type: web
+    name: vidhwan-labs
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # ---- runtime
+      - key: ENV
+        value: staging            # production mode also requires S3, ClamAV and Judge0, which the free tier lacks
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      - key: LOGIN_ALERTS_ENABLED
+        value: "true"
+      - key: OBJECT_STORAGE_BACKEND
+        value: local
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      - key: METRICS_ENABLED
+        value: "false"
+      # ---- database (the start script derives the restricted app-role URL from this)
+      - key: DATABASE_OWNER_URL
+        fromDatabase:
+          name: vidhwan-db
+          property: connectionString
+      # ---- generated secrets (never shown in the repo)
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PSEUDONYM_KEY
+        generateValue: true
+      - key: SECRET_SEED
+        generateValue: true
+      - key: MAIL_SERVICE_SECRET
+        generateValue: true
+      # ---- email (Nodemailer + Gmail app password). If Render blocks SMTP, set MAIL_TRANSPORT=brevo + BREVO_API_KEY.
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        sync: false               # your Gmail address
+      - key: SMTP_PASS
+        sync: false               # the Gmail app password (16 letters)
+      - key: MAIL_FROM
+        sync: false               # e.g. Vidhwan Labs <yourname@gmail.com>
+      - key: MAIL_BRAND_NAME
+        value: Vidhwan Labs
+      - key: BREVO_API_KEY
+        sync: false               # optional; type "none" if you are using Gmail
+      # ---- first platform admin (created once; safe to keep)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false               # at least 10 characters
+      # ---- AI (optional; type "none" to use the built-in, content-grounded answers)
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_MODEL_ECONOMY
+        value: openai/gpt-oss-20b
+      - key: AI_MODEL_STRONG
+        value: openai/gpt-oss-120b
+      - key: AI_REASONING_EFFORT
+        value: low
+
+databases:
+  - name: vidhwan-db
+    plan: free
+    region: singapore
+    databaseName: vidhwan
+    postgresMajorVersion: "16"

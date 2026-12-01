@@ -44,5 +44,5 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         h["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
         h.setdefault("Cache-Control", "no-store")
         if not request.url.path.startswith(_DOCS):
-            h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            h.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")   # web pages set their own
         return response
