@@ -33,7 +33,7 @@ from .safety import ESCALATION, check_input
 router = APIRouter(tags=["app-activities"])
 
 TYPES = ("quiz", "lesson", "code", "conversation", "speaking", "reflection")
-MAX_CONVERSATION_CHARS = 1000
+MAX_CONVERSATION_CHARS = 1500   # same bound as the app (src/shared/validation.js POLICY_BOUNDS)
 CODE_LIMITS = {"timeSeconds": 2, "memoryLimitKb": 128000}
 
 

@@ -239,3 +239,12 @@ def test_minor_safe_tutor_stays_on_topic_and_blocks_contact_requests(client, app
     assert blocked["turn"]["kind"] == "blocked" and blocked["conversation"]["status"] == "blocked"
     r = client.post(f"{API}/activities/conversation/{s['id']}/turn", headers=u.h(), json={"text": "hcf of 4 and 6", "clientTurnId": str(uuid.uuid4())})
     assert r.status_code == 409                                                              # a blocked chat stays closed
+
+
+def test_conversation_accepts_the_apps_full_answer_length(client, app_packs):
+    u = _active_learner(client)
+    s = _start(client, u, "conversation")
+    turn = lambda text: client.post(f"{API}/activities/conversation/{s['id']}/turn", headers=u.h(),  # noqa: E731
+                                    json={"text": text, "clientTurnId": str(uuid.uuid4())})
+    assert turn("a" * 1501).json()["error"]["fieldErrors"]["text"] == "too_long"
+    assert turn(("lists are mutable tuples are immutable " * 40)[:1500]).status_code == 200

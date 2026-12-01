@@ -2,7 +2,7 @@ import { clock, getDb, mockHash, persist } from "../db.js";
 import { audit, currentActor, endSession, fail, refreshSession, revokeAllSessions, startSession, validation } from "../core.js";
 import { PACKS } from "../packs.js";
 import {
-  isValidTimezone, normalizeEmail, normalizeWhitespace, validateDisplayName, validateEmail, validateLocale, validatePassword, uuid,
+  isValidTimezone, POLICY_BOUNDS, normalizeEmail, normalizeWhitespace, validateDisplayName, validateEmail, validateLocale, validatePassword, uuid,
 } from "../../shared/validation.js";
 
 const LOCK_AFTER = 5;
@@ -169,7 +169,7 @@ export const authRoutes = {
   },
 
   "POST /auth/login": ({ body }) => {
-    const fieldErrors = credentialsFieldErrors({ email: body?.email, password: body?.password ? "x".repeat(8) : "" });
+    const fieldErrors = credentialsFieldErrors({ email: body?.email, password: body?.password ? "x".repeat(POLICY_BOUNDS.MIN_PASSWORD_LENGTH) : "" });
     if (Object.keys(fieldErrors).length) throw validation(fieldErrors);
     const db = getDb();
     const email = normalizeEmail(body.email);

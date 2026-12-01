@@ -10,7 +10,7 @@ export const POLICY_BOUNDS = Object.freeze({
   MAX_CONVERSATION_CHARS: 1500,
   MAX_CODE_SOURCE_BYTES: 32768,
   MAX_ENQUIRY_MESSAGE: 2000,
-  MIN_PASSWORD_LENGTH: 8,
+  MIN_PASSWORD_LENGTH: 10,   // same as the API (backend app/core/fields.py Password)
   MAX_PASSWORD_LENGTH: 128,
 });
 

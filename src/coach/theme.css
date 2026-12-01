@@ -391,7 +391,7 @@
 .vc-app .vc-list-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .vc-app .vc-list-row > a, .vc-app .vc-list-row > strong:first-child { flex: 1 1 200px; min-width: 0; }
 .vc-app .vc-list-row > a { min-height: 44px; display: inline-flex; align-items: center; }
-.vc-app .vc-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+.vc-app .vc-table-wrap { position: relative; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
 .vc-app .vc-table { width: 100%; font-size: 14px; }
 .vc-app .vc-table td { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
