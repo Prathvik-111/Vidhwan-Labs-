@@ -1,0 +1,15 @@
+# Free demo deployment (Netlify). One site serves the public website and the learning app.
+# With VITE_API_BASE_URL unset the app runs its built-in demo API in the browser: no server, no database.
+# For the real backend later, set VITE_API_BASE_URL in the site's environment variables and redeploy.
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: every unknown path is served by index.html (the router handles it).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
