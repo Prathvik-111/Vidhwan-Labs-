@@ -96,4 +96,7 @@ def test_account_deletion_revokes_sessions_and_is_idempotent(client):
     assert r1.status_code == 202
     assert client.get(f"{API}/me", headers=u.h()).status_code == 401              # sessions revoked immediately
     r = client.post(f"{API}/auth/login", json={"email": u.email, "password": PW})
-    assert r.status_code == 403 and r.json()["error"]["code"] == "ACCOUNT_SUSPENDED"
+    assert r.status_code == 401 and r.json()["error"]["code"] == "INVALID_CREDENTIALS"
+    recreated = client.post(f"{API}/auth/signup", json={"email": u.email, "password": PW})
+    assert recreated.status_code == 201
+    assert recreated.json()["data"] == {"status": "verification_required"}

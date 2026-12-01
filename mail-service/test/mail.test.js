@@ -33,6 +33,7 @@ describe("templates", () => {
       invite: { link, organisation: "Demo College", role: "learner", expiresDays: 7 },
       login_otp: { code: "042913", expiresMinutes: 10 },
       login_alert: { time: "2026-11-30T10:00:00Z", device: "Chrome on Windows", method: "password", resetLink: "https://app.vidhwan.test/forgot-password" },
+      corporate_enquiry: { name: "A Person", email: "person@example.com", phone: "", organisation: "Example College", enquiryType: "partnership", message: "We would like to discuss a student workshop." },
     };
     assert.deepEqual([...TEMPLATE_NAMES].sort(), Object.keys(samples).sort());
     for (const [name, data] of Object.entries(samples)) {
@@ -69,6 +70,16 @@ describe("templates", () => {
     assert.ok(!out.html.includes("<img src=x"));
     assert.ok(out.html.includes("&lt;img src=x onerror=alert(1)&gt;"));
     assert.ok(!out.text.includes("\r\nBcc:"));
+  });
+
+  test("corporate enquiry content is escaped before it reaches the admin inbox", () => {
+    const out = render("corporate_enquiry", {
+      name: "<img src=x>", email: "person@example.com", phone: "", organisation: "Example College",
+      enquiryType: "partnership", message: "<script>alert(1)</script>",
+    }, CTX);
+    assert.ok(!out.html.includes("<img src=x>"));
+    assert.ok(out.html.includes("&lt;img src=x&gt;"));
+    assert.ok(!out.html.includes("<script>"));
   });
 
   test("bad input is rejected with the offending field", () => {

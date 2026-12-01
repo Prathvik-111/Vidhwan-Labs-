@@ -150,6 +150,11 @@ spec:
                 secretKeyRef:
                   name: vidhwan-api-secrets
                   key: CORPORATE_DATABASE_URL
+            - name: CORPORATE_ENQUIRY_NOTIFICATION_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: vidhwan-api-secrets
+                  key: CORPORATE_ENQUIRY_NOTIFICATION_EMAIL
             - name: AI_API_KEY
               valueFrom:
                 secretKeyRef:

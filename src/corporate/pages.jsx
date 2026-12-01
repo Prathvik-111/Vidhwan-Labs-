@@ -1,9 +1,9 @@
-import { Link, NavLink, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Check, Compass, Target } from "lucide-react";
 import { About, Coaching, CorporatePage, HRConsulting, Labs, Learning, SectionHeading } from "./site.jsx";
 import { Seo } from "./Seo.jsx";
 import {
-  company, hrApproach, hrAudiences, innovationPhilosophy, insightArticles, isIndexable, labsProducts, learningMethod, missionPoints, SEO, SITE_URL, STATUS_LABEL,
+  company, hrApproach, hrAudiences, innovationPhilosophy, insightArticles, isIndexable, labsProducts, labsSections, learningMethod, missionPoints, SEO, SITE_URL, STATUS_LABEL,
 } from "./content.js";
 import { companyValues } from "../mock-data/index.js";
 import { trackCorporateEvent } from "./analytics.js";
@@ -21,14 +21,14 @@ export function AboutRoute() {
   return (
     <>
       <Seo {...SEO["/about"]} path="/about" />
-      <CorporatePage kicker="VIDHWAN LABS" title="More than a company. A vision to create impact.">
+      <CorporatePage kicker="VIDHWAN TECHNO SOLUTIONS" title="More than a company. A vision to create impact.">
         <About />
         <section className="content-section">
           <div className="content-shell">
             <SectionHeading kicker="WHO WE ARE" title="Technology, people and possibilities — together." />
             <div className="content-columns">
-              <p>Vidhwan Labs is an innovation-driven company established in 2022 by women entrepreneurs with a vision to bring technology, people and possibilities together. We operate across technology innovation, education and organisational development.</p>
-              <p>Through our AI innovation lab, we are building an AI-focused innovation ecosystem. Through our learning and development division, we empower students with technical expertise and the ability to think beyond conventional approaches. Alongside this, our HR consulting practice helps organisations improve their people processes and operational effectiveness.</p>
+              <p>Vidhwan Techno Solutions is an innovation-driven company established in 2022 by women entrepreneurs with a vision to bring technology, people and possibilities together. We operate across technology innovation, education and organisational development.</p>
+              <p>Through Vidhwan Labs, our AI innovation lab, we are building an AI-focused innovation ecosystem. Our learning and development division empowers students with technical expertise, while our HR consulting practice helps organisations improve their people processes and operational effectiveness.</p>
             </div>
             <div className="content-cards two">
               <article className="content-card"><Target size={20} aria-hidden="true" /><h3>Vision</h3><p>To create a future where technology empowers people, innovation solves meaningful problems and learning opens doors to limitless possibilities.</p></article>
@@ -51,18 +51,11 @@ export function AboutRoute() {
 }
 
 // ---------------------------------------------------------------- Vidhwan Labs brand space
-const LABS_NAV = [["/labs", "Labs home", true], ["/labs/about", "About Labs"], ["/labs/products", "AI products"], ["/learning", "Learning & Development"], ["/labs/projects", "Projects / Innovation"], ["/labs/institutions", "For institutions"]];
-
 function LabsFrame({ path, title, kicker = "VIDHWAN LABS", children }) {
   return (
     <div className="labs-brand">
       <Seo {...(SEO[path] ?? SEO["/labs"])} path={path} />
       <CorporatePage kicker={kicker} title={title}>
-        <div className="labs-brand-bar">
-          <div className="labs-brand-mark"><span>VL<i>.</i></span><div><strong>Vidhwan Labs</strong><small>Think. Experiment. Innovate.</small></div></div>
-          <nav aria-label="Vidhwan Labs">{LABS_NAV.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>)}</nav>
-          <p className="labs-attribution">The AI innovation lab of <Link to="/">Vidhwan Labs</Link></p>
-        </div>
         {children}
       </CorporatePage>
     </div>
@@ -73,10 +66,31 @@ function StatusBadge({ status }) {
   return <span className={`product-status product-status-${status}`}>{STATUS_LABEL[status]}</span>;
 }
 
+function LabsDirectory() {
+  return (
+    <section className="content-section labs-directory">
+      <div className="content-shell">
+        <SectionHeading kicker="EXPLORE VIDHWAN LABS" title="Ideas, products and partnerships — all in one place." />
+        <div className="content-cards">
+          {labsSections.map(({ href, label, description }) => (
+            <Link className="content-card labs-directory-card" to={href} key={href}>
+              <h3>{label}</h3>
+              <p>{description}</p>
+              <span className="text-link">Explore <ArrowRight size={15} aria-hidden="true" /></span>
+            </Link>
+          ))}
+        </div>
+        <p className="labs-attribution">Vidhwan Labs is the AI innovation lab of <Link to="/">Vidhwan Techno Solutions</Link>.</p>
+      </div>
+    </section>
+  );
+}
+
 export function LabsRoute() {
   return (
     <LabsFrame path="/labs" title="Technology with human intention.">
       <Labs />
+      <LabsDirectory />
       <section className="content-section"><div className="content-shell">
         <SectionHeading kicker="INNOVATION PHILOSOPHY" title="Technology should create possibilities, not complexity." />
         <Steps items={innovationPhilosophy} />

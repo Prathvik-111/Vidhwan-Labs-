@@ -9,6 +9,7 @@ import { ActivityCalendar, PlanList, ReadinessSummary, useLabel, useStartActivit
 import { Button, Card, ConfidenceBadge, EmptyState, ErrorBanner, Notice, PageHeader, ProgressBar, Skeleton } from "../components/ui.jsx";
 import { UsageMeter } from "../components/UsageMeter.jsx";
 import { PageError } from "../components/Guards.jsx";
+import { formatDate } from "../../shared/date.js";
 
 const BAR_COLORS = ["#0e8a79", "#2463a8", "#6d5bd0", "#c2621f", "#0f766e"];
 
@@ -34,7 +35,7 @@ export function HomePage() {
     <div className="vc-dashboard">
       <section className="vc-hero">
         <div className="vc-hero-copy">
-          <p className="vc-eyebrow">{new Date().toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" })}{manifest ? ` · ${pickText(manifest.displayName, i18n.language)}` : ""}</p>
+          <p className="vc-eyebrow">{formatDate(new Date(), i18n.language, { weekday: "long", day: "numeric", month: "long" })}{manifest ? ` · ${pickText(manifest.displayName, i18n.language)}` : ""}</p>
           <h1 tabIndex={-1} data-page-title>{t("dashboard.greeting", { name: user.displayName })}</h1>
           <p className="vc-hero-sub">{t("dashboard.subtitle")}</p>
           <Link className="vc-btn vc-btn-hero" to="/app/plan"><Play size={15} fill="currentColor" aria-hidden="true" /> {t("dashboard.continue")}</Link>
@@ -83,7 +84,7 @@ export function HomePage() {
         </section>
         <Card kicker={t("dashboard.recentKicker")} title={t("dashboard.recentTitle")} className="vc-recent-card">
           {progress.data?.recent.length ? progress.data.recent.map((item) => (
-            <div className="vc-recent-row" key={item.id}><span className={item.status === "active" ? "vc-recent-amber" : ""}>{item.status === "active" ? <RotateCcw size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}</span><div><strong>{t(`activity.type.${item.type}`)}{item.nodeCode ? ` · ${topicName(item.nodeCode)}` : ""}</strong><small>{new Date(item.createdAt).toLocaleDateString(i18n.language)}</small></div><em>{t(`activity.sessionStatus.${item.status}`, { defaultValue: item.status })}</em></div>
+            <div className="vc-recent-row" key={item.id}><span className={item.status === "active" ? "vc-recent-amber" : ""}>{item.status === "active" ? <RotateCcw size={14} aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}</span><div><strong>{t(`activity.type.${item.type}`)}{item.nodeCode ? ` · ${topicName(item.nodeCode)}` : ""}</strong><small>{formatDate(item.createdAt, i18n.language)}</small></div><em>{t(`activity.sessionStatus.${item.status}`, { defaultValue: item.status })}</em></div>
           )) : <EmptyState title={t("dashboard.noRecent")} />}
         </Card>
       </div>
@@ -105,7 +106,7 @@ export function PlanPage() {
       <p className="vc-subtitle">{t("plan.subtitle")}</p>
       <ErrorBanner error={plan.error && plan.error.code !== "PLAN_CONFIGURATION_INVALID" ? plan.error : null} onRetry={plan.refetch} />
       {plan.error?.code === "PLAN_CONFIGURATION_INVALID" && <Notice tone="warn">{t("plan.configInvalid")}</Notice>}
-      <Card kicker={plan.data ? new Date(`${plan.data.date}T12:00:00`).toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long" }) : ""} title={plan.data ? t("plan.totalOf", { total: plan.data.totalMinutes, daily: plan.data.dailyMinutes }) : t("common.loading")}>
+      <Card kicker={plan.data ? formatDate(plan.data.date, i18n.language, { weekday: "long", day: "numeric", month: "long" }) : ""} title={plan.data ? t("plan.totalOf", { total: plan.data.totalMinutes, daily: plan.data.dailyMinutes }) : t("common.loading")}>
         {plan.data ? <PlanList plan={plan.data} onChanged={plan.refetch} /> : !plan.error && <Skeleton lines={4} />}
       </Card>
       <p className="vc-gentle">{t("plan.rescheduleNote")}</p>
@@ -202,7 +203,7 @@ export function ProgressPage() {
           )}
           <Card kicker={t("progress.trendKicker")} title={t("progress.trendTitle")}>
             <div className="vc-trend" role="img" aria-label={t("progress.trendAria", { values: data.trend.map((point) => Math.round(point.value)).join(", ") })}>
-              {data.trend.map((point) => <div key={point.weekEnding}><i style={{ height: `${Math.max(4, (point.value / maxTrend) * 100)}%` }} /><span>{new Date(point.weekEnding).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span></div>)}
+              {data.trend.map((point) => <div key={point.weekEnding}><i style={{ height: `${Math.max(4, (point.value / maxTrend) * 100)}%` }} /><span>{formatDate(point.weekEnding, i18n.language, { day: "numeric", month: "short" })}</span></div>)}
             </div>
             <p className="vc-hint">{t("progress.trendNote")}</p>
           </Card>
@@ -224,12 +225,12 @@ export function ProgressPage() {
           </div>
           {assessments.data?.length > 0 && (
             <Card kicker={t("assessment.kicker")} title={t("progress.assessmentHistory")}>
-              <ul className="vc-list">{assessments.data.filter((item) => item.overallPercent !== null).map((item) => <li key={item.id}><Link to={`/app/assessment/${item.id}`}>{new Date(item.submittedAt ?? item.startedAt).toLocaleDateString(i18n.language)}</Link> · {item.overallPercent}% · {t(`assessment.status.${item.status}`)}</li>)}</ul>
+              <ul className="vc-list">{assessments.data.filter((item) => item.overallPercent !== null).map((item) => <li key={item.id}><Link to={`/app/assessment/${item.id}`}>{formatDate(item.submittedAt ?? item.startedAt, i18n.language)}</Link> · {item.overallPercent}% · {t(`assessment.status.${item.status}`)}</li>)}</ul>
             </Card>
           )}
           {reflections.data?.length > 0 && (
             <Card kicker={t("activity.type.reflection")} title={t("progress.confidenceCheckins")}>
-              <ul className="vc-list">{reflections.data.map((item) => <li key={item.id}>{new Date(item.at).toLocaleDateString(i18n.language)} · {t("reflection.confidenceValue", { value: item.confidence })}</li>)}</ul>
+              <ul className="vc-list">{reflections.data.map((item) => <li key={item.id}>{formatDate(item.at, i18n.language)} · {t("reflection.confidenceValue", { value: item.confidence })}</li>)}</ul>
             </Card>
           )}
         </div>

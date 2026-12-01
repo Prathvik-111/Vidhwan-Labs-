@@ -8,7 +8,7 @@ from ...core.crypto import encrypt_blob
 from ...core.deps import client_ip_hash
 from ...core.envelope import ok
 from ...core.errors import err
-from ...core.config import get_settings
+from ...core import mailer
 import asyncpg
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
@@ -21,7 +21,8 @@ class EnquiryIn(BaseModel):
     contactName: str | None = Field(default=None, min_length=1, max_length=120)
     organisation: str | None = Field(default=None, min_length=1, max_length=200)
     enquiryType: str | None = Field(default=None, max_length=100)
-    privacyAccepted: bool | None = None
+    privacyAccepted: bool = False
+    website: str | None = Field(default=None, max_length=200)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
     phone: str | None = Field(default=None, max_length=40)
     message: str = Field(min_length=10, max_length=5000)
@@ -29,16 +30,17 @@ class EnquiryIn(BaseModel):
 
 @router.post("/enquiries", status_code=202)
 async def create_enquiry(body: EnquiryIn, request: Request):
-    if body.privacyAccepted is False:
-        raise err("VALIDATION_ERROR", field_errors={"privacyAccepted": "Consent is required."})
-    if body.privacyAccepted is None and body.companyName is None and body.contactName is None:
+    if body.website:
+        return ok({"status": "received"}, 202)
+    if not body.privacyAccepted:
         raise err("VALIDATION_ERROR", field_errors={"privacyAccepted": "Consent is required."})
     company = body.organisation or body.companyName or "Website enquiry"
-    contact = body.contactName or body.name
+    contact = body.name or body.contactName
     if not contact:
         raise err("VALIDATION_ERROR", field_errors={"name": "Name is required."})
     if body.enquiryType and body.enquiryType not in (
-        "institution_pilot", "hr_consulting", "labs_waitlist", "learning_programs", "general"):
+        "ai_solutions", "student_training", "hr_consulting", "partnership", "other",
+        "institution_pilot", "labs_waitlist", "learning_programs", "general"):
         raise err("VALIDATION_ERROR", field_errors={"enquiryType": "Unknown enquiry type."})
     ip = client_ip_hash(request)
     await rate_limit.check(f"enquiry:ip:{ip}", 5, 3600)
@@ -58,9 +60,20 @@ async def create_enquiry(body: EnquiryIn, request: Request):
         finally:
             await conn.close()
     else:
+        if s.env == "production":
+            raise err("SERVICE_UNAVAILABLE")
         async with db.tx(role="system") as conn:
             eid = await conn.fetchval(
                 "INSERT INTO corporate_enquiries(company_name,contact_name,email_normalized,phone,message)"
                 " VALUES($1,$2,$3,$4,$5) RETURNING id",
                 company, contact, body.email.lower(), body.phone, body.message)
-    return ok({"id": eid, "status": "received"}, 201)
+    if s.corporate_enquiry_notification_email:
+        mailer.send_in_background("corporate_enquiry", s.corporate_enquiry_notification_email, {
+            "name": contact,
+            "email": body.email,
+            "phone": body.phone or "",
+            "organisation": company,
+            "enquiryType": body.enquiryType or "general",
+            "message": body.message,
+        })
+    return ok({"id": eid, "status": "received"}, 202)

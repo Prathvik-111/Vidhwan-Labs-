@@ -61,7 +61,7 @@ function credentialsFieldErrors(body) {
 }
 
 function createPersonalWorkspace(db, user) {
-  const tenant = { id: uuid(), name: "Personal workspace", type: "personal", status: "active", enabledPacks: ["placement", "adult_english"], settings: { timezone: "Asia/Kolkata", country: "IN", allowedLocales: ["en", "hi"], budgetMonthlyMicros: 1_000_000 } };
+  const tenant = { id: uuid(), name: "Personal workspace", type: "personal", status: "active", enabledPacks: ["placement", "adult_english", "school"], settings: { timezone: "Asia/Kolkata", country: "IN", allowedLocales: ["en", "hi"], budgetMonthlyMicros: 1_000_000 } };
   db.tenants.push(tenant);
   db.memberships.push({ tenantId: tenant.id, userId: user.id, role: "learner" });
 }
@@ -280,6 +280,7 @@ export const authRoutes = {
     audit({ actor, tenantId: actor.memberships[0]?.tenantId, action: "account.deletion_requested", target: request.id });
     revokeAllSessions(actor.user.id);
     actor.user.status = "deletion_pending";
+    actor.user.email = `deleted-${actor.user.id}@deactivated.invalid`;
     persist();
     return { status: 202, data: { deletionRequest: request } };
   },

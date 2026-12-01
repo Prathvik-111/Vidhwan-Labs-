@@ -10,7 +10,7 @@ from ...core.errors import err
 from ...core.fields import Code
 from ..packs.manifest import PackValidationError
 
-Language = Literal["python", "java"]
+Language = Literal["python", "java", "cpp"]
 
 
 class LanguageCase(BaseModel):
@@ -23,6 +23,7 @@ class CaseByLanguage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     python: LanguageCase
     java: LanguageCase
+    cpp: LanguageCase
 
 
 class CodeExample(BaseModel):
@@ -55,6 +56,49 @@ class CodeProblem(BaseModel):
         return value
 
 
+class AppCodeCase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stdin: str = Field(max_length=10000)
+    expectedOutput: str = Field(max_length=10000)
+
+
+class AppCodeCases(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    python: AppCodeCase
+    java: AppCodeCase
+    cpp: AppCodeCase
+
+
+class AppCodeExample(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    input: str = Field(min_length=1, max_length=1000)
+    output: str = Field(min_length=1, max_length=1000)
+
+
+class AppCodeProblem(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,63}$")
+    node: Code
+    difficulty: int = Field(ge=1, le=5)
+    title: str = Field(min_length=1, max_length=120)
+    statement: str = Field(min_length=1, max_length=4000)
+    examples: list[AppCodeExample] = Field(min_length=1, max_length=10)
+    example_cases: list[AppCodeCases] = Field(min_length=1, max_length=10)
+    constraints: list[str] = Field(min_length=1, max_length=20)
+    starter: dict[Language, str]
+    harnesses: dict[Language, str]
+    test_cases: list[AppCodeCases] = Field(min_length=1, max_length=25)
+    hints: list[str] = Field(min_length=1, max_length=3)
+    solution: dict[Language, str]
+
+    @field_validator("starter", "harnesses", "solution")
+    @classmethod
+    def bounded_code(cls, value: dict[str, str]) -> dict[str, str]:
+        if any(not source.strip() or len(source.encode("utf-8")) > 20000 for source in value.values()):
+            raise ValueError("code must be non-empty and at most 20000 bytes")
+        return value
+
+
 def validate_code_problems(raw: list[dict], node_codes: set[str]) -> list[CodeProblem]:
     problems: list[CodeProblem] = []
     errors: dict[str, str] = {}
@@ -71,7 +115,7 @@ def validate_code_problems(raw: list[dict], node_codes: set[str]) -> list[CodePr
             errors[f"codingProblems[{index}].id"] = "duplicate problem id"
         if problem.node not in node_codes:
             errors[f"codingProblems[{index}].node"] = "must reference a node in the pack taxonomy"
-        for language in ("python", "java"):
+        for language in ("python", "java", "cpp"):
             if not problem.starter[language].strip():
                 errors[f"codingProblems[{index}].starter.{language}"] = "must not be empty"
             if not problem.harnesses[language].strip():
@@ -80,6 +124,38 @@ def validate_code_problems(raw: list[dict], node_codes: set[str]) -> list[CodePr
                 errors[f"codingProblems[{index}].solutions.{language}"] = "must not be empty"
         if len(problem.testCases) < len(problem.examples):
             errors[f"codingProblems[{index}].testCases"] = "must contain at least as many hidden tests as visible examples"
+        seen.add(problem.id)
+        problems.append(problem)
+    if errors:
+        raise PackValidationError(errors)
+    return problems
+
+
+def validate_app_code_problems(raw: list[dict], node_codes: set[str]) -> list[AppCodeProblem]:
+    problems: list[AppCodeProblem] = []
+    errors: dict[str, str] = {}
+    seen: set[str] = set()
+    for index, item in enumerate(raw):
+        try:
+            problem = AppCodeProblem.model_validate(item)
+        except ValidationError as exc:
+            for error in exc.errors():
+                path = ".".join(str(part) for part in error["loc"])
+                errors[f"codingProblems[{index}].{path}"] = error["msg"]
+            continue
+        if problem.id in seen:
+            errors[f"codingProblems[{index}].id"] = "duplicate problem id"
+        if problem.node not in node_codes:
+            errors[f"codingProblems[{index}].node"] = "must reference a node in the pack taxonomy"
+        if len(problem.examples) != len(problem.example_cases):
+            errors[f"codingProblems[{index}].example_cases"] = "must match the number of examples"
+        if len(problem.test_cases) < len(problem.examples):
+            errors[f"codingProblems[{index}].test_cases"] = "must contain at least as many tests as visible examples"
+        for language in ("python", "java", "cpp"):
+            for field, sources in (("starter", problem.starter), ("harnesses", problem.harnesses),
+                                   ("solution", problem.solution)):
+                if language not in sources:
+                    errors[f"codingProblems[{index}].{field}.{language}"] = "required"
         seen.add(problem.id)
         problems.append(problem)
     if errors:
@@ -100,7 +176,7 @@ def public_problem(problem: CodeProblem) -> dict:
         "testCount": len(problem.testCases),
         "hints": problem.hints,
         "maxHintLevel": len(problem.hints),
-        "languages": ["python", "java"],
+        "languages": ["python", "java", "cpp"],
         "maxSourceBytes": 20000,
     }
 

@@ -8,6 +8,7 @@ import { useApiQuery, useDocumentTitle } from "../state/hooks.js";
 import { applyLocale, pickText } from "../i18n.js";
 import { Button, Card, Dialog, EmptyState, ErrorBanner, Field, Notice, PageHeader, ProgressBar, Skeleton, StatusPill, useFieldMessage } from "../components/ui.jsx";
 import { UsageMeter } from "../components/UsageMeter.jsx";
+import { formatDateTime } from "../../shared/date.js";
 
 // ---------------------------------------------------------------- resume review (P1)
 export function ResumePage() {
@@ -99,7 +100,7 @@ export function ResumePage() {
             <div className="vc-file-head">
               <strong>{file.fileName}</strong>
               <StatusPill status={file.scanStatus}>{t(`resume.state.${file.scanStatus}`)}</StatusPill>
-              <span className="vc-hint">{new Date(file.createdAt).toLocaleString(i18n.language)}</span>
+              <span className="vc-hint">{formatDateTime(file.createdAt, i18n.language)}</span>
               <button type="button" className="vc-icon-btn" aria-label={t("resume.delete", { name: file.fileName })} onClick={() => setDeleteFile(file)}><Trash2 size={15} /></button>
             </div>
             {file.scanStatus === "rejected" && <p className="vc-error-text">{t("resume.rejected")}</p>}
@@ -272,7 +273,7 @@ export function SettingsPage() {
                 <li key={consent.id} className="vc-list-row">
                   <span><strong>{t(`settings.consentType.${consent.type}`)}</strong> · {t("onboarding.policyVersion", { version: consent.version })}</span>
                   <StatusPill status={consent.status}>{t(`settings.consentStatus.${consent.status}`)}</StatusPill>
-                  <span className="vc-hint">{new Date(consent.revokedAt ?? consent.grantedAt).toLocaleString(i18n.language)}</span>
+                  <span className="vc-hint">{formatDateTime(consent.revokedAt ?? consent.grantedAt, i18n.language)}</span>
                   {consent.status === "granted" && <button type="button" className="vc-link-btn" onClick={() => setRevoke(consent)}>{t("settings.withdraw")}</button>}
                 </li>
               ))}

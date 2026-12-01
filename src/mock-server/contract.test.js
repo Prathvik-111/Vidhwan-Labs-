@@ -55,6 +55,7 @@ describe("auth and session", () => {
     await expectCode(api.post("auth/verify-email", { token }, { tenant: false }), "NOT_FOUND", 404);
     const session = await api.post("auth/login", { email, password: "Another#Pass1" }, { tenant: false });
     expect(session.data.user.email).toBe(email);
+    expect(session.data.memberships[0].enabledPacks.map((pack) => pack.packId)).toContain("school");
   });
 
   it("signs in with an emailed one-time code, which works once and burns after 5 wrong tries", async () => {
@@ -249,6 +250,8 @@ describe("activities and AI gateway", () => {
   it("never executes code and never returns hidden tests", async () => {
     await login("learner@demo.test");
     const { data: session } = await api.post("activities/code/start", { packId: "placement", problemId: "two-sum" });
+    expect(session.languages).toContain("cpp");
+    expect(session.problem.starter.cpp).toContain("vector<int> twoSum");
     const source = "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n";
     const { status, data } = await api.post(`activities/code/${session.id}/submit`, { source, language: "python" }, { idempotencyKey: "code-submit-0001" });
     expect(status).toBe(202);
@@ -306,7 +309,10 @@ describe("minor-safe pack", () => {
     const activate = () => api.post("learners/me/packs/school/activate", { goal: "board_exam_readiness", dailyMinutes: 20, fields: { class_grade: "10", board: "cbse" }, consentVersion: manifest.consent.version, packVersion: manifest.version });
     const error = await expectCode(activate(), "CONSENT_REQUIRED", 409);
     expect(error.details.type).toBe("guardian");
-    await api.post("consents", { packId: "school", type: "guardian", version: manifest.consent.version, granted: true, guardian: { name: "Parent Name", relationship: "parent", confirmed: true } });
+    await expectCode(api.post("consents", { packId: "school", type: "guardian", version: manifest.consent.version, granted: true, guardian: { name: "Parent Name", relationship: "parent", confirmed: true } }), "FORBIDDEN", 403);
+    const db = getDb();
+    const student = db.users.find((item) => item.email === "student@school.test");
+    db.consents.push({ id: "guardian-approved-by-admin", tenantId: IDS.tenantSchool, userId: student.id, packId: "school", type: "guardian", version: manifest.consent.version, status: "granted", grantedAt: clock.iso() });
     const { status } = await activate();
     expect(status).toBe(201);
 
@@ -356,6 +362,9 @@ describe("admin and public", () => {
     const { status } = await api.del("me", { confirmation: challenge.challenge }, { tenant: false, idempotencyKey: "delete-key-002" });
     expect(status).toBe(202);
     await expectCode(api.get("me", { tenant: false }), "UNAUTHENTICATED", 401);
+    const recreated = await api.post("auth/signup", { email: "peer2@demo.test", password: "Another#Pass1" }, { tenant: false });
+    expect(recreated.status).toBe(201);
+    expect(recreated.data).toEqual({ status: "verification_required" });
   });
 });
 

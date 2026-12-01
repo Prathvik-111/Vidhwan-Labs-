@@ -13,7 +13,7 @@ import { usingMockApi } from "../../services/apiClient.js";
 const CORPORATE_URL = import.meta.env.VITE_CORPORATE_URL || "/";
 
 function useNavItems() {
-  const { role, manifest, activePackId } = useSession();
+  const { role, manifest, activePackId, learnerPacks } = useSession();
   return useMemo(() => {
     const items = [];
     const learner = role === "learner";
@@ -26,6 +26,9 @@ function useNavItems() {
         { to: "/app/progress", key: "progress", icon: ChartNoAxesColumn, mobile: true },
       );
       if (manifest?.activities?.some((activity) => activity.type === "file_review")) items.push({ to: "/app/resume", key: "resume", icon: FileText });
+      if (learnerPacks.some((pack) => !pack.activated && pack.status === "published")) {
+        items.push({ to: "/app/onboarding?addPack=1", key: "addPack", icon: BookOpen });
+      }
     }
     if (can(role, "coach.cohorts.read")) items.push({ to: "/app/coach", key: "coach", icon: Users, mobile: !learner });
     if (can(role, "admin.console")) {
@@ -40,7 +43,7 @@ function useNavItems() {
     }
     items.push({ to: "/app/profile", key: "profile", icon: UserRound }, { to: "/app/settings", key: "settings", icon: Settings, mobile: true });
     return items;
-  }, [role, manifest, activePackId]);
+  }, [role, manifest, activePackId, learnerPacks]);
 }
 
 function PinLock({ onUnlock }) {

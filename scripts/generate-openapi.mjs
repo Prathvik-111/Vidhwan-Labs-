@@ -38,7 +38,7 @@ const REQUEST_BODIES = {
   "POST /activities/code/:id/submit": { source: "string", language: "string" },
   "POST /activities/conversation/:id/turn": { text: "string", clientTurnId: "string", preferredLanguage: "string|null" },
   "POST /files/upload-init": { packId: "string", fileName: "string", mime: "string", sizeBytes: "integer", checksum: "string|null" },
-  "POST /public/enquiries": { name: "string", email: "string", phone: "string|null", organisation: "string|null", enquiryType: "string", message: "string", privacyAccepted: "boolean" },
+  "POST /public/enquiries": { name: "string", email: "string", phone: "string|null", organisation: "string|null", enquiryType: "string", message: "string", privacyAccepted: "boolean", website: "string" },
 };
 
 const toOpenApiPath = (path) => path.replace(/:([A-Za-z]+)/g, "{$1}");

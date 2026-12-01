@@ -9,7 +9,8 @@ import yaml
 from app.modules.gateway.service import looks_like_injection, wrap_untrusted
 from app.core.errors import AppError
 from app.modules.learning.code import configured_language_id, evaluate_cases, normalize_submission
-from app.modules.learning.code_content import private_problem, public_problem, validate_code_problems
+from app.modules.learning.code_content import (private_problem, public_problem, validate_app_code_problems,
+                                               validate_code_problems)
 from app.modules.learning.mastery import AttemptRow, compute_mastery, readiness
 from app.modules.learning.planner import NodeState, build_plan
 from app.modules.packs.manifest import MasteryCfg, PackValidationError, validate_pack
@@ -60,16 +61,32 @@ def test_code_run_exposes_only_sample_verdicts():
 def test_published_code_problem_projection_keeps_private_tests_and_solutions_private():
     pack_path = Path(__file__).resolve().parent.parent / "packs" / "placement_engineering" / "coding_problems.json"
     raw_problems = json.loads(pack_path.read_text(encoding="utf-8"))
-    problem = validate_code_problems(raw_problems[:1], {"arrays"})[0]
+    problems = validate_code_problems(raw_problems, {"arrays", "strings", "recursion"})
+    assert len(problems) == len(raw_problems)
+    for problem in problems:
+        public = public_problem(problem)
+        private = private_problem(problem)
+        assert {"testCases", "harnesses", "solutions"}.isdisjoint(public)
+        assert public["testCount"] == len(private["testCases"])
+        assert len(private["testCases"]) >= len(public["examples"])
+        assert set(private["solutions"]) == {"python", "java", "cpp"}
+        assert "cpp" in public["languages"]
 
-    public = public_problem(problem)
-    private = private_problem(problem)
 
-    assert {"testCases", "harnesses", "solutions"}.isdisjoint(public)
-    assert len(public["examples"]) == 2
-    assert public["testCount"] == len(private["testCases"])
-    assert private["testCases"]
-    assert set(private["solutions"]) == {"python", "java"}
+def test_canonical_app_code_problems_require_cpp_and_match_examples():
+    pack_path = Path(__file__).resolve().parents[2] / "packs" / "placement" / "content.json"
+    content = json.loads(pack_path.read_text(encoding="utf-8"))
+    node_codes = {node["code"] for node in json.loads(
+        (pack_path.parent / "manifest.json").read_text(encoding="utf-8"))["taxonomy"]}
+    problems = validate_app_code_problems(content["coding_problems"], node_codes)
+    assert len(problems) == len(content["coding_problems"])
+    assert all("cpp" in problem.starter and "cpp" in problem.solution and "cpp" in problem.harnesses
+               for problem in problems)
+
+    invalid = json.loads(json.dumps(content["coding_problems"]))
+    del invalid[0]["harnesses"]["cpp"]
+    with pytest.raises(PackValidationError):
+        validate_app_code_problems(invalid, node_codes)
 
 
 def test_judge0_language_ids_are_configured(monkeypatch):
@@ -77,10 +94,11 @@ def test_judge0_language_ids_are_configured(monkeypatch):
 
     monkeypatch.setattr(
         "app.modules.learning.code.get_settings",
-        lambda: SimpleNamespace(judge0_language_ids={"python": 71, "java": 62}),
+        lambda: SimpleNamespace(judge0_language_ids={"python": 71, "java": 62, "cpp": 54}),
     )
     assert configured_language_id("python") == 71
     assert configured_language_id("java") == 62
+    assert configured_language_id("cpp") == 54
 
     monkeypatch.setattr(
         "app.modules.learning.code.get_settings",

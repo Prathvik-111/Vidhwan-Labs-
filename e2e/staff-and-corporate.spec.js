@@ -3,6 +3,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { login, watchErrors } from "./helpers.js";
 
 test.describe("coach and admin", () => {
+  test("password visibility control reveals and masks the input", async ({ page }) => {
+    await page.goto("/login");
+    const password = page.getByRole("textbox", { name: "Password" });
+    await password.fill("Test-password-123");
+    await expect(password).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+  });
+
   test("coach sees only the assigned cohort, flags with rule, and exports CSV server-side", async ({ page }) => {
     await login(page, "coach@demo.test");
     await expect(page).toHaveURL(/\/app\/coach/);
@@ -64,6 +75,21 @@ test.describe("coach and admin", () => {
     await expect(page.locator("table tbody tr")).toHaveCount(1);
     await expect(page.getByText("You see your own organisation only.")).toBeVisible();
   });
+
+  test("learner can add another enabled pack without re-onboarding the current one", async ({ page }) => {
+    await login(page, "learner@demo.test");
+    await page.evaluate(() => {
+      const db = JSON.parse(localStorage.getItem("vidhwan-mock-db-v3"));
+      const user = db.users.find((item) => item.email === "learner@demo.test");
+      const membership = db.memberships.find((item) => item.userId === user.id);
+      db.tenants.find((tenant) => tenant.id === membership.tenantId).enabledPacks.push("adult_english");
+      localStorage.setItem("vidhwan-mock-db-v3", JSON.stringify(db));
+    });
+    await page.reload();
+    await page.getByRole("link", { name: "Explore learning packs" }).click();
+    await expect(page.getByRole("button", { name: /English/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Placement/i })).toHaveCount(0);
+  });
 });
 
 test.describe("corporate site", () => {
@@ -73,10 +99,26 @@ test.describe("corporate site", () => {
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/$/);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /Vidhwan/);
-    await expect(page.getByText(/© \d{4} Vidhwan Labs\. All Rights Reserved\./)).toBeVisible();
+    await expect(page.getByText(/© \d{4} Vidhwan Techno Solutions\. All Rights Reserved\./)).toBeVisible();
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(scroll).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
+  });
+
+  test("Labs sections are in the main navigation and listed on the Labs page", async ({ page }) => {
+    await page.goto("/labs");
+    const labsLink = page.getByRole("link", { name: "Labs", exact: true });
+    await expect(labsLink).toBeVisible();
+    await labsLink.hover();
+    const labsDropdown = page.locator(".labs-dropdown-panel");
+    await expect(labsDropdown.getByRole("link", { name: "About Labs", exact: true })).toBeVisible();
+    await expect(labsDropdown.getByRole("link", { name: "AI products", exact: true })).toBeVisible();
+    await expect(labsDropdown.getByRole("link", { name: "Projects / Innovation", exact: true })).toBeVisible();
+    await expect(labsDropdown.getByRole("link", { name: "For institutions", exact: true })).toBeVisible();
+    await expect(labsDropdown.getByRole("link", { name: /Learning/ })).toHaveCount(0);
+    await expect(page.locator(".labs-brand-bar")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Ideas, products and partnerships — all in one place." })).toBeVisible();
+    await expect(page.locator(".labs-directory").getByRole("link", { name: /Learning & Development/ })).toBeVisible();
   });
 
   test("analytics stay off until consent", async ({ page }) => {
@@ -85,9 +127,24 @@ test.describe("corporate site", () => {
     expect(await page.evaluate(() => typeof window.gtag)).toBe("undefined");
     await page.getByRole("button", { name: "No thanks" }).click();
     await expect(page.getByRole("region", { name: "Cookie and analytics choice" })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Cookie and analytics choice" })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("vidhwan-analytics-consent"))).toBe("denied");
+  });
+
+  test("analytics acceptance is stored", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Allow analytics" }).click();
+    await expect(page.getByRole("region", { name: "Cookie and analytics choice" })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("vidhwan-analytics-consent"))).toBe("granted");
   });
 
   test("contact form validates, keeps the draft, and confirms only after acceptance", async ({ page }) => {
+    let submitted;
+    await page.route("**/api/v1/public/enquiries", async (route) => {
+      submitted = route.request().postDataJSON();
+      await route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ data: { status: "received" } }) });
+    });
     await page.goto("/contact");
     await page.getByRole("button", { name: "No thanks" }).click();
     await page.getByRole("button", { name: /Send message/ }).click();
@@ -99,6 +156,7 @@ test.describe("corporate site", () => {
     await page.getByLabel(/I have read the privacy policy/).check();
     await page.getByRole("button", { name: /Send message/ }).click();
     await expect(page.getByRole("heading", { name: "Thanks for reaching out." })).toBeVisible();
+    expect(submitted).toMatchObject({ name: "Test Person", email: "person@example.com", enquiryType: "partnership", privacyAccepted: true, website: "" });
   });
 
   test("Labs product page shows honest status and the product template", async ({ page }) => {

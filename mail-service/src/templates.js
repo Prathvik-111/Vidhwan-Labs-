@@ -182,6 +182,30 @@ const TEMPLATES = {
       }),
     };
   },
+
+  corporate_enquiry(data, ctx) {
+    const name = optionalText(data, "name", 120);
+    const email = optionalText(data, "email", 254);
+    const phone = optionalText(data, "phone", 40);
+    const organisation = optionalText(data, "organisation", 200) ?? "Not provided";
+    const enquiryType = optionalText(data, "enquiryType", 100) ?? "general";
+    const message = optionalText(data, "message", 2000);
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) {
+      throw new TemplateError("data", "invalid");
+    }
+    return {
+      subject: `New website enquiry for ${ctx.brandName}`,
+      text: `New website enquiry\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone ?? "Not provided"}\nOrganisation: ${organisation}\nEnquiry type: ${enquiryType}\n\nMessage:\n${message}\n`,
+      html: layout(ctx, {
+        heading: "New website enquiry",
+        paragraphs: [
+          `<strong>Name:</strong> ${escapeHtml(name)}<br><strong>Email:</strong> ${escapeHtml(email)}<br><strong>Phone:</strong> ${escapeHtml(phone ?? "Not provided")}<br><strong>Organisation:</strong> ${escapeHtml(organisation)}<br><strong>Enquiry type:</strong> ${escapeHtml(enquiryType)}`,
+          `<strong>Message:</strong><br>${escapeHtml(message).replaceAll("\n", "<br>")}`,
+        ],
+        footer: "This enquiry was submitted through the Vidhwan website. Reply directly to the sender's email address.",
+      }),
+    };
+  },
 };
 
 export const TEMPLATE_NAMES = Object.freeze(Object.keys(TEMPLATES));

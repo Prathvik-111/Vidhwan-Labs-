@@ -10,6 +10,7 @@ import { useApiQuery, useDocumentTitle, useOnline } from "../state/hooks.js";
 import { useTopicName } from "../components/learner.jsx";
 import { Button, Card, Dialog, EmptyState, ErrorBanner, Notice, PageHeader, ProgressBar, Skeleton, StatusPill } from "../components/ui.jsx";
 import { PageError } from "../components/Guards.jsx";
+import { formatDate, formatDateTime } from "../../shared/date.js";
 
 export function AssessmentListPage() {
   const { t, i18n } = useTranslation();
@@ -41,10 +42,10 @@ export function AssessmentListPage() {
       <PageHeader kicker={t("assessment.kicker")} title={t("assessment.title")} />
       <p className="vc-subtitle">{t("assessment.subtitle")}</p>
       <ErrorBanner error={error ?? list.error} onDismiss={() => setError(null)} />
-      {error?.details?.reason === "retake_too_soon" && <Notice>{t("assessment.retakeAt", { date: new Date(error.details.availableAt).toLocaleDateString(i18n.language) })}</Notice>}
+      {error?.details?.reason === "retake_too_soon" && <Notice>{t("assessment.retakeAt", { date: formatDate(error.details.availableAt, i18n.language) })}</Notice>}
       <Card kicker={manifest?.assessment.timed ? t("assessment.timed", { minutes: manifest.assessment.durationMinutes }) : t("assessment.untimed")} title={active ? t("assessment.resumeTitle") : params.get("start") ? t("assessment.firstTitle") : t("assessment.startTitle")}>
         <p>{t("assessment.startBody")}</p>
-        {retake && <p className="vc-hint">{t("assessment.retakeInfo", { used: retake.attemptsUsed, max: retake.maxAttempts })}{retake.availableAt ? ` · ${t("assessment.retakeAt", { date: new Date(retake.availableAt).toLocaleDateString(i18n.language) })}` : ""}</p>}
+        {retake && <p className="vc-hint">{t("assessment.retakeInfo", { used: retake.attemptsUsed, max: retake.maxAttempts })}{retake.availableAt ? ` · ${t("assessment.retakeAt", { date: formatDate(retake.availableAt, i18n.language) })}` : ""}</p>}
         <div className="vc-form-actions">
           {active ? <Link className="vc-btn vc-btn-primary" to={`/app/assessment/${active.id}`}>{t("assessment.resume")}</Link>
             : <Button pending={pending} disabled={!manifest || Boolean(retake?.availableAt) || (retake && retake.attemptsUsed >= retake.maxAttempts)} onClick={start}>{t("assessment.start")}</Button>}
@@ -56,7 +57,7 @@ export function AssessmentListPage() {
           <ul className="vc-list">
             {list.data.map((item) => (
               <li key={item.id} className="vc-list-row">
-                <Link to={`/app/assessment/${item.id}`}>{new Date(item.startedAt).toLocaleString(i18n.language)}</Link>
+                <Link to={`/app/assessment/${item.id}`}>{formatDateTime(item.startedAt, i18n.language)}</Link>
                 <StatusPill status={item.status}>{t(`assessment.status.${item.status}`)}</StatusPill>
                 {item.overallPercent !== null && <strong>{item.overallPercent}%</strong>}
               </li>
@@ -268,7 +269,7 @@ function AssessmentResult({ attempt }) {
           <Card kicker={t("assessment.overall")} title={t("assessment.evidence", { correct: report.overall.correct, total: report.overall.total })}>
             <ProgressBar value={report.overall.percent} label={t("assessment.overall")} />
             {report.comparison && <p className="vc-hint">{t("assessment.comparison", { previous: report.comparison.previousPercent, change: report.comparison.change > 0 ? `+${report.comparison.change}` : report.comparison.change })}</p>}
-            <p className="vc-hint">{t("assessment.scoredBy")} · {t("progress.formulaVersion", { version: report.formulaVersion })} · {new Date(attempt.submittedAt ?? attempt.expiresAt ?? attempt.startedAt).toLocaleString(i18n.language)}</p>
+            <p className="vc-hint">{t("assessment.scoredBy")} · {t("progress.formulaVersion", { version: report.formulaVersion })} · {formatDateTime(attempt.submittedAt ?? attempt.expiresAt ?? attempt.startedAt, i18n.language)}</p>
           </Card>
           <div className="vc-two-col">
             <Card kicker={t("progress.strongKicker")} title={t("progress.strongTitle")}>{report.strong.length ? <ul className="vc-list">{report.strong.map((entry) => <li key={entry.node}>{topicName(entry.node)} — {t("assessment.evidence", { correct: entry.evidence.correct, total: entry.evidence.total })}</li>)}</ul> : <p className="vc-hint">{t("progress.noneYet")}</p>}</Card>

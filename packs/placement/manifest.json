@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "pack_id": "placement",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "published",
   "display_name": { "en": "Placement Preparation", "hi": "प्लेसमेंट की तैयारी" },
   "description": {
@@ -40,7 +40,7 @@
   ],
   "activities": [
     { "type": "quiz", "enabled": true, "minutes": 10, "ai_usage": { "feature": "quiz_explanation", "task_tier": "routine", "cached": true }, "safety": { "free_text": false } },
-    { "type": "code", "enabled": true, "minutes": 25, "settings": { "languages": ["python", "java"], "max_source_bytes": 32768, "hint_levels": ["nudge", "approach", "pseudo_code"] }, "ai_usage": { "feature": "code_hint", "task_tier": "routine", "cached": true }, "safety": { "free_text": true } },
+    { "type": "code", "enabled": true, "minutes": 25, "settings": { "languages": ["python", "java", "cpp"], "max_source_bytes": 32768, "hint_levels": ["nudge", "approach", "pseudo_code"] }, "ai_usage": { "feature": "code_hint", "task_tier": "routine", "cached": true }, "safety": { "free_text": true } },
     { "type": "conversation", "enabled": true, "minutes": 15, "settings": { "mode": "technical_interview", "questions_per_session": { "min": 5, "max": 8 }, "max_follow_ups_per_question": 1, "rubric": ["correctness", "completeness", "clarity", "depth"], "rubric_scale": { "min": 0, "max": 5 } }, "ai_usage": { "feature": "interview_turn", "task_tier": "complex", "cached": false }, "safety": { "free_text": true } },
     { "type": "file_review", "enabled": true, "minutes": 10, "priority": "P1", "settings": { "accept": ["application/pdf"], "max_bytes": 2097152 }, "ai_usage": { "feature": "resume_analysis", "task_tier": "complex", "cached": false }, "safety": { "free_text": false } }
   ],

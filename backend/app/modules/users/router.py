@@ -96,7 +96,7 @@ class ConsentIn(BaseModel):
     granted: bool | None = None
     userId: str | None = None  # only for guardian consent recorded by a tenant admin
     evidenceRef: str | None = None
-    guardian: dict | None = None  # sent by the app's on-device guardian step; guardian consent still needs an admin
+    guardian: dict | None = None  # optional evidence attached when an organisation records guardian consent
     status: str = "granted"
 
     @model_validator(mode="after")
@@ -166,17 +166,18 @@ async def delete_me(body: DeleteIn, request: Request, ctx: Ctx = Depends(get_ctx
     """Revokes every session immediately and queues deletion (the worker is a later phase).
     Confirmation challenge: the exact text  DELETE <your email>."""
     async with db.tx(ctx) as conn:
-        email = await conn.fetchval("SELECT email_normalized FROM users WHERE id=$1", ctx.user_id)
-        if body.confirmation != f"DELETE {email}":
-            raise err("VALIDATION_ERROR", field_errors={"confirmation": "Does not match the required text."})
-
         async def work():
+            email = await conn.fetchval("SELECT email_normalized FROM users WHERE id=$1", ctx.user_id)
+            if body.confirmation != f"DELETE {email}":
+                raise err("VALIDATION_ERROR", field_errors={"confirmation": "Does not match the required text."})
             await conn.execute("INSERT INTO deletion_requests(user_id) VALUES($1) "
                                "ON CONFLICT (user_id) WHERE status IN ('requested','processing') DO NOTHING", ctx.user_id)
             req = await conn.fetchrow("SELECT id,status,requested_at FROM deletion_requests WHERE user_id=$1 "
                                       "AND status IN ('requested','processing')", ctx.user_id)
             await conn.execute("UPDATE auth_sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL", ctx.user_id)
-            await conn.execute("UPDATE users SET status='deleted' WHERE id=$1", ctx.user_id)
+            await conn.execute(
+                "UPDATE users SET status='deleted',email_normalized=$2,updated_at=now() WHERE id=$1",
+                ctx.user_id, f"deleted-{ctx.user_id}@deactivated.invalid")
             await audit.log(conn, tenant_id=ctx.tenant_id, actor_id=ctx.user_id, action="account.deletion_requested",
                             target_type="user", target_id=ctx.user_id, ip_hash=client_ip_hash(request))
             return {"id": req["id"], "status": req["status"], "requestedAt": req["requested_at"]}

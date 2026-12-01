@@ -62,6 +62,16 @@ test.describe("learner P0 flows", () => {
     await expect(page.getByText("6 of 6 test cases passed")).toBeVisible({ timeout: 10_000 });
   });
 
+  test("coding: the C++17 editor starter is available", async ({ page }) => {
+    await login(page, "learner@demo.test");
+    await page.goto("/app/practice");
+    await page.getByRole("button", { name: "Arrays" }).nth(1).click();
+    await expect(page).toHaveURL(/\/app\/activity\/code\//);
+    await page.getByLabel("Programming language").selectOption("cpp");
+    await expect(page.getByLabel("Code editor")).toHaveValue(/twoSum/);
+    await expect(page.getByLabel("Programming language")).toHaveValue("cpp");
+  });
+
   test("interview conversation: rubric feedback, remaining turns, finish with report", async ({ page }) => {
     await login(page, "learner@demo.test");
     await page.goto("/app/practice");
@@ -146,7 +156,7 @@ test.describe("onboarding", () => {
     expect(errors).toEqual([]);
   });
 
-  test("a minor cannot finish onboarding without guardian consent", async ({ page }) => {
+  test("a minor needs administrator-recorded guardian consent before onboarding can finish", async ({ page }) => {
     await login(page, "student@school.test");
     await page.getByRole("button", { name: "English" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
@@ -158,13 +168,8 @@ test.describe("onboarding", () => {
     await page.getByLabel("Board", { exact: true }).selectOption("cbse");
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByLabel(/I agree to my learning data/).check();
-    await page.getByRole("button", { name: "Finish" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Please check" })).toBeVisible();
+    await expect(page.getByText(/A school or workspace administrator must verify and record guardian consent/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Finish" })).toBeDisabled();
     await expect(page).toHaveURL(/onboarding/);
-    await page.getByLabel("Parent or guardian's name").fill("Meena Sharma");
-    await page.getByLabel("Relationship").selectOption("parent");
-    await page.getByLabel(/I am the parent or legal guardian/).check();
-    await page.getByRole("button", { name: "Finish" }).click();
-    await expect(page).toHaveURL(/\/app\/assessment/);
   });
 });

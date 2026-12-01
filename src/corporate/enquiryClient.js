@@ -2,7 +2,7 @@
 // calls the coaching API or shares its database. Routing emails are never in page source.
 import { normalizeWhitespace, validateEmail, validateFreeText, validatePhone } from "../shared/validation.js";
 
-const ENDPOINT = (import.meta.env.VITE_ENQUIRY_API_URL ?? "").trim();
+const ENDPOINT = (import.meta.env.VITE_ENQUIRY_API_URL ?? "").trim() || "/api/v1/public/enquiries";
 
 export class EnquiryError extends Error {
   constructor(code, fieldErrors = {}) {
@@ -37,13 +37,6 @@ export async function submitEnquiry(values) {
     privacyAccepted: values.privacyAccepted === true,
     website: values.website || "", // honeypot
   };
-  if (!ENDPOINT) {
-    // Local stand-in for development: same neutral contract, nothing is stored or sent.
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    const errors = validateEnquiry(values);
-    if (Object.keys(errors).length) throw new EnquiryError("VALIDATION_ERROR", errors);
-    return { status: "received", simulated: true };
-  }
   let response;
   try {
     response = await fetch(ENDPOINT, {
@@ -60,6 +53,6 @@ export async function submitEnquiry(values) {
     const body = await response.json().catch(() => ({}));
     throw new EnquiryError("VALIDATION_ERROR", body?.error?.fieldErrors ?? {});
   }
-  if (response.status === 429) return { status: "received" }; // neutral: never teach bots about limits
+  if (response.status === 429) throw new EnquiryError("SERVER_ERROR");
   throw new EnquiryError("SERVER_ERROR");
 }

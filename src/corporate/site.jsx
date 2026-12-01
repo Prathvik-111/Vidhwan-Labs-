@@ -16,7 +16,7 @@ import {
   pillars,
   thinkingSkills,
 } from "../mock-data/index.js";
-import { COACH_APP_URL, company, insightArticles, pillarHeadlines } from "./content.js";
+import { COACH_APP_URL, company, insightArticles, labsSections, pillarHeadlines } from "./content.js";
 import { trackCorporateEvent } from "./analytics.js";
 import { EnquiryForm } from "./EnquiryForm.jsx";
 
@@ -32,9 +32,12 @@ export function useReveal() {
 
 export function Wordmark({ dark = false }) {
   return (
-    <a className={`wordmark ${dark ? "wordmark-dark" : ""}`} href="/" aria-label="Vidhwan Labs home">
-      <span className="wordmark-name">vidhwan<span>.</span></span>
-      <span className="wordmark-sub">LABS</span>
+    <a className={`wordmark parent-wordmark ${dark ? "wordmark-dark" : ""}`} href="/" aria-label="Vidhwan Techno Solutions home">
+      <span className="parent-wordmark-mark" aria-hidden="true">VTS</span>
+      <span className="parent-wordmark-text">
+        <span className="wordmark-name">Vidhwan</span>
+        <span className="wordmark-sub">TECHNO SOLUTIONS</span>
+      </span>
     </a>
   );
 }
@@ -481,9 +484,12 @@ export function Navigation() {
   const [active, setActive] = useState("home");
   const location = useLocation();
   const links = [
-    ["About us", "about", "/about"], ["AI solutions", "labs", "/labs"], ["Learning", "learning", "/learning"],
+    ["About us", "about", "/about"], ["Learning", "learning", "/learning"],
     ["HR consulting", "hr", "/hr-consulting"], ["Insights", "insights", "/insights"],
   ];
+  const mainLink = ([label, id, route]) => (
+    <a key={id} href={route} className={location.pathname === route ? "nav-active" : active === id ? "nav-active" : ""}>{label}</a>
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -506,9 +512,14 @@ export function Navigation() {
         <Wordmark dark={scrolled} />
         <div className="desktop-nav">
           <a className={location?.pathname === "/" ? "nav-active" : ""} href="/">Home</a>
-          {links.map(([label, id, route]) => (
-            <a key={id} href={route} className={location.pathname === route ? "nav-active" : active === id ? "nav-active" : ""}>{label}</a>
-          ))}
+            {mainLink(links[0])}
+            <div className={`nav-dropdown ${location.pathname.startsWith("/labs") ? "nav-dropdown-active" : ""}`}>
+              <a href="/labs" className={`nav-dropdown-trigger ${location.pathname.startsWith("/labs") ? "nav-active" : ""}`} aria-haspopup="true">Labs <ChevronDown size={13} /></a>
+              <div className="dropdown-panel labs-dropdown-panel">
+                {labsSections.filter(({ href }) => href !== "/learning").map(({ href, label }) => <a key={href} href={href}>{label}<ArrowUpRight size={14} /></a>)}
+              </div>
+            </div>
+            {links.slice(1).map(mainLink)}
           <a href="/contact" className={location.pathname === "/contact" ? "nav-active" : active === "contact" ? "nav-active" : ""}>Contact us</a>
           <a href={`${COACH_APP_URL}/login`} onClick={() => trackCorporateEvent("outbound_coach_app", { location: "nav" })} className="nav-cta" style={{ marginLeft: "6px", padding: "8px 14px", fontSize: "12px" }}>Login / Sign up</a>
           <div className="nav-dropdown">
@@ -524,8 +535,14 @@ export function Navigation() {
         </button>
       </nav>
       {mobileOpen && <div className="mobile-nav" id="mobile-nav">
-        {[["Home", "home", "/"], ...links, ["Contact us", "contact", "/contact"]].map(([label, id, route]) =>
-          <a href={route || `#${id}`} key={id} onClick={closeMenu}>{label}<ArrowUpRight size={15} /></a>)}
+        <a href="/" onClick={closeMenu}>Home<ArrowUpRight size={15} /></a>
+        <a href="/about" onClick={closeMenu}>About us<ArrowUpRight size={15} /></a>
+        <a href="/labs" onClick={closeMenu}>Labs<ArrowUpRight size={15} /></a>
+        {labsSections.filter(({ href }) => href !== "/learning").map(({ href, label }) =>
+          <a className="mobile-nav-sub-link" href={href} key={href} onClick={closeMenu}>{label}<ArrowUpRight size={15} /></a>)}
+        {links.slice(1).map(([label, id, route]) =>
+          <a href={route} key={id} onClick={closeMenu}>{label}<ArrowUpRight size={15} /></a>)}
+        <a href="/contact" onClick={closeMenu}>Contact us<ArrowUpRight size={15} /></a>
         <a href={`${COACH_APP_URL}/login`} onClick={() => { closeMenu(); trackCorporateEvent("outbound_coach_app", { location: "mobile_nav" }); }}>Login / Sign up</a>
         <Button href="/contact" onClick={closeMenu}>Let’s collaborate</Button>
       </div>}
@@ -576,7 +593,7 @@ export function Hero() {
         <motion.div className="hero-content" {...reveal}>
           <div className="hero-label"><span className="status-pulse" /> INNOVATION, WITH INTENTION</div>
           <BinaryTextReveal />
-          <p>We bring together technology, innovation and human potential to create meaningful impact. At Vidhwan Labs, we build intelligent AI-driven solutions, empower students with future-ready skills and help organisations strengthen their people and processes.</p>
+          <p>Vidhwan Techno Solutions brings together technology, innovation and human potential to create meaningful impact. Through Vidhwan Labs, we build intelligent AI-driven solutions and empower students with future-ready skills; our learning and HR practices help people and organisations move forward.</p>
           <div className="hero-actions">
             <Button href="#pillars" onClick={() => trackCorporateEvent("cta_click", { cta: "hero_explore" })}>Explore what we do</Button>
             <a className="text-link light-link" href="#contact" onClick={() => trackCorporateEvent("cta_click", { cta: "hero_collaborate" })}>Let’s collaborate <ArrowRight size={16} /></a>
@@ -890,12 +907,12 @@ export function About() {
           <h2>More Than a Company.<br /><span>A Vision to Create Impact.</span></h2>
         </motion.div>
         <motion.div className="about-story" {...reveal}>
-          <p>Established in 2022, Vidhwan Labs is an innovation-driven company bringing technology, learning and HR consulting together under one purpose: helping people and organisations move forward.</p>
+          <p>Established in 2022, Vidhwan Techno Solutions brings technology, learning and HR consulting together under one purpose: helping people and organisations move forward. Vidhwan Labs is our AI innovation lab.</p>
           <p>Founded by women entrepreneurs, we believe diverse perspectives, practical learning and thoughtful innovation can open up new possibilities.</p>
         </motion.div>
       </div>
       <div className="about-timeline">
-        <motion.div className="about-year" {...reveal}><span>OUR STORY</span><strong>2022<span>—</span></strong><p>Vidhwan Labs is established.</p></motion.div>
+        <motion.div className="about-year" {...reveal}><span>OUR STORY</span><strong>2022<span>—</span></strong><p>Vidhwan Techno Solutions is established.</p></motion.div>
         <motion.div className="about-purpose" {...reveal}>
           <div><span className="about-marker"><Target size={17} /></span><div><span>OUR VISION</span><p>A future where technology and human potential grow together.</p></div></div>
           <div><span className="about-marker"><Compass size={17} /></span><div><span>OUR MISSION</span><p>Make meaningful progress possible through innovation, learning and people-first thinking.</p></div></div>

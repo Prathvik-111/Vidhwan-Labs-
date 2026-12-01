@@ -1,4 +1,4 @@
-# Vidhwan Techno Solution — corporate website + AI coaching PWA
+# Vidhwan Techno Solutions — corporate website + AI coaching PWA
 
 Frontend for two independently deployable apps, built to the **Vidhwan Frontend Contract**, the **Website Blueprint** and the **Multi-Purpose AI Coaching Platform Developer Specification v2.0**:
 
@@ -50,7 +50,7 @@ Invite link: `/invite/welcome-college-2026` · Reset link: `/reset-password?toke
 | Variable | Purpose |
 |---|---|
 | `VITE_API_BASE_URL` | Coaching backend base URL. Empty = mock API. |
-| `VITE_ENQUIRY_API_URL` | Narrow public enquiry endpoint for the corporate site. Empty = local stub. |
+| `VITE_ENQUIRY_API_URL` | Public enquiry endpoint for the corporate site. Defaults to `/api/v1/public/enquiries`; set an absolute URL when the API is hosted separately. |
 | `VITE_SITE_URL` | Canonical corporate origin (canonical tags, OG, sitemap). |
 | `VITE_COACH_APP_URL` | Where the corporate site sends "Login / Sign up" (separate deployment). |
 | `VITE_CORPORATE_URL` | Where the coach app links back to. |

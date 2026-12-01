@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Check, ShieldCheck } from "lucide-react";
 import { api } from "../../services/apiClient.js";
 import { trackProductEvent } from "../../services/observability.js";
 import { SUPPORTED_LOCALES, validateDisplayName, isValidTimezone } from "../../shared/validation.js";
+import { formatDateTime } from "../../shared/date.js";
 import { useSession } from "../state/session.jsx";
 import { useDocumentTitle } from "../state/hooks.js";
 import { chooseLocale, pickText } from "../i18n.js";
@@ -18,10 +19,14 @@ export function OnboardingPage() {
   useDocumentTitle(t("onboarding.title"));
   const fieldMessage = useFieldMessage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const session = useSession();
   const { user, role, learnerPacks, packsLoaded } = session;
   const isLearner = role === "learner";
-  const steps = isLearner ? ["language", "pack", "about", "goal", "consent"] : ["language", "about"];
+  const addingPack = isLearner && searchParams.get("addPack") === "1";
+  const steps = isLearner
+    ? (addingPack ? ["pack", "about", "goal", "consent"] : ["language", "pack", "about", "goal", "consent"])
+    : ["language", "about"];
 
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState({ preferredLanguage: user.preferredLanguage ?? i18n.language ?? "en", displayName: user.displayName ?? "", ageBand: user.ageBand ?? "", timezone: user.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"), packId: null, goal: "", dailyMinutes: null, fields: {} });
@@ -29,22 +34,34 @@ export function OnboardingPage() {
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState(null);
   const [pending, setPending] = useState(false);
-  const [consent, setConsent] = useState({ profile: false, guardian: false, guardianName: "", guardianRelationship: "", voice: false });
+  const [consent, setConsent] = useState({ profile: false, voice: false });
   const [recorded, setRecorded] = useState({});
+  const [guardianConsentGranted, setGuardianConsentGranted] = useState(false);
   const [resumed, setResumed] = useState(false);
   const language = i18n.language;
 
   // Resume a partially completed draft (contract §4 Onboarding).
   useEffect(() => {
-    if (!isLearner) return;
+    if (!isLearner || addingPack) return;
     api.get("learners/me/onboarding-draft").then(({ data }) => {
       if (!data) return;
       setDraft((current) => ({ ...current, ...Object.fromEntries(Object.entries(data).filter(([key]) => key !== "savedAt" && key !== "step")) }));
       if (Number.isInteger(data.step) && data.step > 0) { setStep(Math.min(data.step, steps.length - 1)); setResumed(true); }
     }).catch(() => {});
-  }, [isLearner]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isLearner, addingPack]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const enabledPacks = learnerPacks;
+  const enabledPacks = addingPack ? learnerPacks.filter((pack) => !pack.activated) : learnerPacks;
+  useEffect(() => {
+    if (!addingPack) return;
+    setStep(0);
+    setDraft((current) => ({ ...current, packId: null, goal: "", dailyMinutes: null, fields: {} }));
+    setManifest(null);
+    setConsent({ profile: false, voice: false });
+    setErrors({});
+    setApiError(null);
+    setRecorded({});
+  }, [addingPack]);
+
   useEffect(() => {
     if (!draft.packId && enabledPacks.length === 1) setDraft((current) => ({ ...current, packId: enabledPacks[0].packId }));
   }, [enabledPacks, draft.packId]);
@@ -61,9 +78,25 @@ export function OnboardingPage() {
 
   const isMinor = Boolean(manifest && manifest.consent.requiresGuardian && manifest.consent.minorAgeBands.includes(draft.ageBand));
   const ageBands = manifest?.consent.allowedAgeBands ?? ["18_24", "25_34", "35_44", "45_plus"];
+  const guardianConsentVersion = manifest?.consent?.version;
+
+  useEffect(() => {
+    if (!isMinor || !draft.packId || !guardianConsentVersion) {
+      setGuardianConsentGranted(false);
+      return undefined;
+    }
+    let active = true;
+    setGuardianConsentGranted(false);
+    api.get("consents").then(({ data }) => {
+      if (active) setGuardianConsentGranted(data.some((item) => item.type === "guardian" && item.status === "granted" && item.version === guardianConsentVersion));
+    }).catch((error) => {
+      if (active) setApiError(error);
+    });
+    return () => { active = false; };
+  }, [isMinor, draft.packId, guardianConsentVersion]);
 
   const saveDraft = (nextStep) => {
-    if (!isLearner) return;
+    if (!isLearner || addingPack) return;
     api.put("learners/me/onboarding-draft", { ...draft, step: nextStep }).catch(() => {});
   };
 
@@ -74,7 +107,7 @@ export function OnboardingPage() {
     if (name === "about") {
       const nameError = validateDisplayName(draft.displayName);
       if (nameError) next.displayName = nameError;
-      if (isLearner && manifest?.consent.ageBandRequired && !draft.ageBand) next.ageBand = "required";
+      if (isLearner && manifest?.consent.ageBandRequired && !manifest.consent.allowedAgeBands.includes(draft.ageBand)) next.ageBand = "required";
       if (!isValidTimezone(draft.timezone)) next.timezone = "invalid_timezone";
     }
     if (name === "goal") {
@@ -84,11 +117,6 @@ export function OnboardingPage() {
     }
     if (name === "consent") {
       if (!consent.profile) next.profile = "must_be_true";
-      if (isMinor) {
-        if (!consent.guardianName.trim()) next["guardian.name"] = "required";
-        if (!consent.guardianRelationship) next["guardian.relationship"] = "required";
-        if (!consent.guardian) next["guardian.confirmed"] = "must_be_true";
-      }
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -125,10 +153,6 @@ export function OnboardingPage() {
     const results = {};
     const profile = await api.post("consents", { packId: draft.packId, type: "profile", version: manifest.consent.version, granted: true });
     results.profile = profile.data;
-    if (isMinor) {
-      const guardian = await api.post("consents", { packId: draft.packId, type: "guardian", version: manifest.consent.version, granted: true, guardian: { name: consent.guardianName.trim(), relationship: consent.guardianRelationship, confirmed: true } });
-      results.guardian = guardian.data;
-    }
     if (consent.voice && manifest.featureFlags.voice_input) {
       results.voice = (await api.post("consents", { packId: draft.packId, type: "voice", version: manifest.consent.version, granted: true })).data;
     }
@@ -143,7 +167,7 @@ export function OnboardingPage() {
 
   const labels = useMemo(() => ({
     displayName: t("onboarding.displayName"), ageBand: t("onboarding.ageBand"), timezone: t("onboarding.timezone"), goal: t("onboarding.goal"), dailyMinutes: t("onboarding.dailyMinutes"), packId: t("onboarding.choosePack"),
-    profile: t("onboarding.consentProfileShort"), "guardian.name": t("onboarding.guardianName"), "guardian.relationship": t("onboarding.guardianRelationship"), "guardian.confirmed": t("onboarding.guardianConfirmShort"),
+    profile: t("onboarding.consentProfileShort"),
     ...Object.fromEntries((manifest?.profileFields ?? []).map((field) => [`fields.${field.key}`, pickText(field.label, language)])),
   }), [t, manifest, language]);
 
@@ -243,7 +267,7 @@ export function OnboardingPage() {
                 <p>{t("onboarding.consentBody")}</p>
                 <p className="vc-hint">{t("onboarding.policyVersion", { version: manifest.consent.version })} · <a href="/legal/privacy" target="_blank" rel="noreferrer">{t("auth.privacy")}</a></p>
                 <label className="vc-check"><input type="checkbox" checked={consent.profile} onChange={(event) => setConsent((current) => ({ ...current, profile: event.target.checked }))} /><span>{t("onboarding.consentProfile")}</span></label>
-                {recorded.profile && <p className="vc-hint">{t("onboarding.consentRecorded", { time: new Date(recorded.profile.grantedAt).toLocaleString(language) })}</p>}
+                {recorded.profile && <p className="vc-hint">{t("onboarding.consentRecorded", { time: formatDateTime(recorded.profile.grantedAt, language) })}</p>}
               </div>
             </div>
             {isMinor && (
@@ -252,19 +276,9 @@ export function OnboardingPage() {
                 <div>
                   <h3>{t("onboarding.guardianTitle")}</h3>
                   <p>{t("onboarding.guardianBody")}</p>
-                  <Field label={t("onboarding.guardianName")} error={fieldMessage(errors["guardian.name"])}>
-                    {(aria) => <input {...aria} maxLength={100} value={consent.guardianName} onChange={(event) => setConsent((current) => ({ ...current, guardianName: event.target.value }))} />}
-                  </Field>
-                  <Field label={t("onboarding.guardianRelationship")} error={fieldMessage(errors["guardian.relationship"])}>
-                    {(aria) => (
-                      <select {...aria} value={consent.guardianRelationship} onChange={(event) => setConsent((current) => ({ ...current, guardianRelationship: event.target.value }))}>
-                        <option value="">{t("common.choose")}</option>
-                        <option value="parent">{t("onboarding.relationship.parent")}</option>
-                        <option value="legal_guardian">{t("onboarding.relationship.legal_guardian")}</option>
-                      </select>
-                    )}
-                  </Field>
-                  <label className="vc-check"><input type="checkbox" checked={consent.guardian} onChange={(event) => setConsent((current) => ({ ...current, guardian: event.target.checked }))} /><span>{t("onboarding.guardianConfirm")}</span></label>
+                  <Notice tone={guardianConsentGranted ? "success" : "warn"}>
+                    {t(guardianConsentGranted ? "onboarding.guardianRecorded" : "onboarding.guardianAdminRequired")}
+                  </Notice>
                 </div>
               </div>
             )}
@@ -278,7 +292,7 @@ export function OnboardingPage() {
 
         <div className="vc-form-actions">
           {step > 0 && <Button variant="ghost" onClick={() => { setErrors({}); setStep(step - 1); }}>{t("common.back")}</Button>}
-          <Button onClick={goNext} pending={pending}>{name === "consent" || (!isLearner && name === "about") ? t("onboarding.finish") : t("common.continue")}</Button>
+          <Button onClick={goNext} pending={pending} disabled={name === "consent" && isMinor && !guardianConsentGranted}>{name === "consent" || (!isLearner && name === "about") ? t("onboarding.finish") : t("common.continue")}</Button>
         </div>
       </Card>
     </div>

@@ -7,6 +7,7 @@ import { trackProductEvent } from "../../services/observability.js";
 import { useSession } from "../state/session.jsx";
 import { pickText } from "../i18n.js";
 import { Button, ConfidenceBadge, Dialog, ErrorBanner, StatusPill } from "./ui.jsx";
+import { formatDate } from "../../shared/date.js";
 
 export function useTopicName() {
   const { manifest } = useSession();
@@ -169,7 +170,7 @@ export function ActivityCalendar({ calendar }) {
         <div className="vc-activity-grid" role="img" aria-label={t("dashboard.activityAria", { total })}>
           {weeks.map((week, weekIndex) => (
             <div className="vc-activity-week" key={weekIndex}>
-              {week.map((day) => <span key={day.date} className={`vc-activity-cell activity-level-${level(day.count)}`} title={`${new Date(day.date).toLocaleDateString(i18n.language, { month: "short", day: "numeric" })}: ${day.count}`} />)}
+              {week.map((day) => <span key={day.date} className={`vc-activity-cell activity-level-${level(day.count)}`} title={`${formatDate(day.date, i18n.language, { month: "short", day: "numeric" })}: ${day.count}`} />)}
             </div>
           ))}
         </div>

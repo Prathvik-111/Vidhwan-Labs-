@@ -10,6 +10,7 @@ import { Button, Card, ConfidenceBadge, EmptyState, ErrorBanner, Field, Notice, 
 import { validateEmail } from "../../shared/validation.js";
 import { DataTableExport } from "../components/DataTableExport.jsx";
 import { PageError } from "../components/Guards.jsx";
+import { formatDate, formatDateTime } from "../../shared/date.js";
 
 const formatMoney = (micros, locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format((micros ?? 0) / 1e6);
 const pct = (value) => (value === null || value === undefined ? "—" : `${Math.round(value * 100)}%`);
@@ -293,7 +294,7 @@ export function AdminAuditPage() {
         {!audit.data ? <Skeleton lines={6} /> : audit.data.length === 0 ? <EmptyState title={t("admin.noAudit")} /> : (
           <div className="vc-table-wrap"><table className="vc-table">
             <thead><tr><th scope="col">{t("admin.when")}</th><th scope="col">{t("admin.actor")}</th><th scope="col">{t("admin.action")}</th><th scope="col">{t("admin.target")}</th><th scope="col">{t("admin.outcome")}</th></tr></thead>
-            <tbody>{audit.data.map((row) => <tr key={row.id}><td>{new Date(row.at).toLocaleString(i18n.language)}</td><td>{row.actorName}{row.actorRole && <> <span className="vc-hint">({t(`roles.${row.actorRole}`)})</span></>}</td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
+            <tbody>{audit.data.map((row) => <tr key={row.id}><td>{formatDateTime(row.at, i18n.language)}</td><td>{row.actorName}{row.actorRole && <> <span className="vc-hint">({t(`roles.${row.actorRole}`)})</span></>}</td><td><code>{row.action}</code></td><td><code>{String(row.target).slice(0, 40)}</code></td><td>{row.outcome}</td></tr>)}</tbody>
           </table></div>
         )}
         <div className="vc-form-actions">
@@ -418,7 +419,7 @@ export function AdminPeoplePage() {
           </form>
           {results?.link && (
             <div className="vc-invite-link" role="status">
-              <p>{t("people.linkReady", { date: new Date(results.expiresAt).toLocaleDateString(i18n.language) })}</p>
+              <p>{t("people.linkReady", { date: formatDate(results.expiresAt, i18n.language) })}</p>
               <code>{results.link}</code>
               <Button variant="secondary" onClick={copy}>{copied ? t("people.copied") : t("people.copy")}</Button>
               <p className="vc-hint">{t("people.linkOnce")}</p>

@@ -8,7 +8,7 @@ import yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app.core import db  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
-from app.modules.learning.code_content import validate_code_problems  # noqa: E402
+from app.modules.learning.code_content import validate_app_code_problems, validate_code_problems  # noqa: E402
 from app.modules.packs.app_format import (content_availability, read_app_pack, to_backend_manifest,  # noqa: E402
                                          to_backend_questions)
 from app.modules.packs.manifest import PackValidationError, validate_pack  # noqa: E402
@@ -27,6 +27,7 @@ def read_pack(folder: pathlib.Path):
 
 async def main(folder: str, dry: bool) -> int:
     app_manifest = availability = content = None
+    app_coding_problems = None
     if (pathlib.Path(folder) / "manifest.json").exists():   # coach app format (canonical)
         app_manifest, content = read_app_pack(folder)
         manifest, questions, raw_coding_problems = to_backend_manifest(app_manifest), to_backend_questions(content), []
@@ -35,6 +36,9 @@ async def main(folder: str, dry: bool) -> int:
         manifest, questions, raw_coding_problems = read_pack(pathlib.Path(folder))
     try:
         vp = validate_pack(manifest, questions)
+        if content is not None:
+            app_coding_problems = validate_app_code_problems(
+                content.get("coding_problems") or [], {node.node.code for node in vp.nodes})
         coding_problems = validate_code_problems(
             raw_coding_problems, {node.node.code for node in vp.nodes})
     except PackValidationError as e:
@@ -43,7 +47,8 @@ async def main(folder: str, dry: bool) -> int:
             print(f"  - {path}: {msg}")
         return 1
     print(f"valid: {vp.manifest.pack_id} {vp.manifest.version} "
-          f"({len(vp.nodes)} nodes, {len(vp.questions)} questions, {len(coding_problems)} coding problems)")
+          f"({len(vp.nodes)} nodes, {len(vp.questions)} questions, "
+          f"{len(app_coding_problems) if app_coding_problems is not None else len(coding_problems)} coding problems)")
     for w in vp.warnings:
         print("  warning:", w)
     if dry:

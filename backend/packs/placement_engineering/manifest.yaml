@@ -1,7 +1,7 @@
 # Placement pack: pure configuration. Loaded and validated by the pack loader (scripts/load_pack.py).
 schema_version: 1
 pack_id: placement_engineering
-version: "1.1"
+version: "1.2"
 display_name: Placement Preparation
 audience: adult_student
 safety_profile: adult_standard

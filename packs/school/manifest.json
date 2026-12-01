@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "pack_id": "school",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "published",
   "display_name": { "en": "Class 10 Maths Revision", "hi": "कक्षा 10 गणित पुनरावृत्ति" },
   "description": {

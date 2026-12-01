@@ -1,5 +1,6 @@
 """Settings come from environment variables only (see .env.example). Fail fast on weak secrets."""
 from functools import lru_cache
+import re
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -41,12 +42,12 @@ class Settings(BaseSettings):
     ai_cost_per_1k_input_strong: float | None = None
     ai_cost_per_1k_output_strong: float | None = None
     # Packs enabled in every new personal (self-signup) workspace; organisations enable theirs explicitly.
-    personal_workspace_packs: str = "placement,adult_english"   # comma-separated pack ids; empty = none
+    personal_workspace_packs: str = "placement,adult_english,school"   # comma-separated pack ids; empty = none
     ai_cache_ttl_seconds: int = Field(default=30 * 24 * 60 * 60, ge=60, le=365 * 24 * 60 * 60)
 
     judge0_base_url: str = ""
     judge0_api_key: str = ""
-    judge0_language_ids: dict[str, int] = {"python": 71, "java": 62}
+    judge0_language_ids: dict[str, int] = {"python": 71, "java": 62, "cpp": 54}
     judge0_parallel_tests: int = Field(default=4, ge=1, le=16)
     judge0_cpu_time_limit_seconds: float = Field(default=2.0, gt=0, le=10)
     judge0_memory_limit_kb: int = Field(default=128000, ge=8000, le=512000)
@@ -75,12 +76,17 @@ class Settings(BaseSettings):
     clamav_port: int = 3310
     virus_scan_endpoint: str = ""
     corporate_database_url: str = ""
+    corporate_enquiry_notification_email: str = ""
     metrics_enabled: bool = True
     # Optional: serve the built website + learning app from this process (single-service deploys, e.g. Render free).
     static_dir: str = ""
 
     @model_validator(mode="after")
     def _prod_checks(self):
+        if self.corporate_enquiry_notification_email and not re.fullmatch(
+            r"[^@\s]+@[^@\s]+\.[^@\s]+", self.corporate_enquiry_notification_email
+        ):
+            raise ValueError("CORPORATE_ENQUIRY_NOTIFICATION_EMAIL must be a valid email address")
         if self.env == "production" and not self.cookie_secure:
             raise ValueError("COOKIE_SECURE must be true in production")
         if self.env == "production":
@@ -130,6 +136,8 @@ class Settings(BaseSettings):
                 raise ValueError("APP_PUBLIC_URL must be the HTTPS coach app origin in production")
             if not self.corporate_database_url:
                 raise ValueError("CORPORATE_DATABASE_URL is required in production")
+            if not self.corporate_enquiry_notification_email:
+                raise ValueError("CORPORATE_ENQUIRY_NOTIFICATION_EMAIL is required in production")
             if not self.cors_list:
                 raise ValueError("CORS_ORIGINS must contain the production frontend origin(s)")
             for origin in self.cors_list:

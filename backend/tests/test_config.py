@@ -23,6 +23,7 @@ def _production_settings(**overrides):
         "mail_service_secret": "m" * 40,
         "app_public_url": "https://app.example.com",
         "corporate_database_url": "postgresql://corp:password@corp-db.example/enquiries",
+        "corporate_enquiry_notification_email": "admin@example.com",
         "clamav_host": "clamav.internal",
         "cors_origins": "https://app.example.com",
         "ai_provider": "openai_compat",
@@ -51,6 +52,8 @@ def test_production_settings_accept_complete_secure_configuration():
         ({"mail_service_secret": "short"}, "MAIL_SERVICE_SECRET"),
         ({"mail_service_secret": "replace-with-" + "x" * 30}, "placeholder"),
         ({"app_public_url": "http://app.example.com"}, "APP_PUBLIC_URL"),
+        ({"corporate_enquiry_notification_email": ""}, "CORPORATE_ENQUIRY_NOTIFICATION_EMAIL"),
+        ({"corporate_enquiry_notification_email": "not-an-email"}, "CORPORATE_ENQUIRY_NOTIFICATION_EMAIL"),
     ],
 )
 def test_production_settings_reject_unsafe_or_incomplete_configuration(overrides, message):

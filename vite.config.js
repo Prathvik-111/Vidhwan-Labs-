@@ -59,6 +59,14 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    server: {
+      proxy: {
+        "/api/v1/public": {
+          target: env.VITE_CORPORATE_API_PROXY || "http://localhost:8000",
+          changeOrigin: true,
+        },
+      },
+    },
     test: {
       environment: "jsdom",
       globals: true,

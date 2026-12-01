@@ -19,7 +19,7 @@ Set `ENV=production`. Production startup requires:
 - S3 object storage credentials and bucket
 - `JUDGE0_BASE_URL`
 - `MAIL_SERVICE_URL`, a `MAIL_SERVICE_SECRET` of 32+ characters (identical in the mail service), and an HTTPS `APP_PUBLIC_URL` for links in emails
-- separate `CORPORATE_DATABASE_URL`
+- separate `CORPORATE_DATABASE_URL` and `CORPORATE_ENQUIRY_NOTIFICATION_EMAIL` for corporate enquiry storage and admin email notifications
 - ClamAV or `VIRUS_SCAN_ENDPOINT`
 - `AI_PROVIDER=openai_compat`, an HTTPS `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL_ECONOMY`
 - HTTPS cookie settings and HTTPS-only `CORS_ORIGINS`
@@ -54,7 +54,7 @@ Before applying it:
    publish it to the registry, and pin the Deployment to an immutable image digest.
 2. Provide `vidhwan-api-secrets` from the cluster's secret manager integration. Required keys:
    `DATABASE_URL` (restricted app role), `JWT_SECRET`, `PSEUDONYM_KEY`, `DATA_ENCRYPTION_KEY`,
-   `CORPORATE_DATABASE_URL`, `AI_API_KEY`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY`.
+   `CORPORATE_DATABASE_URL`, `CORPORATE_ENQUIRY_NOTIFICATION_EMAIL`, `AI_API_KEY`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY`.
    `OWNER_DATABASE_URL` must never be placed in this application Secret or API pod.
    `JUDGE0_API_KEY` is optional. Also provide `vidhwan-mail-secrets` with `MAIL_SERVICE_SECRET`,
    `SMTP_USER` and `SMTP_PASS`; both the API pods and the mail pods read `MAIL_SERVICE_SECRET` from it.
@@ -71,7 +71,9 @@ Before applying it:
 4. Provision and secure PostgreSQL, the separate corporate database, object storage, Judge0,
    AI, SMTP, and malware scanning independently. Publish SPF, DKIM and DMARC records for the `MAIL_FROM`
    domain, or verification and sign-in emails will land in spam. Run `scripts/migrate.py` once from a restricted
-   migration runner with the owner credential; migrations are not run by API replicas.
+   migration runner with the owner credential; run `migrations/corporate/001_public_enquiries.sql` against the
+   separate corporate database as its owner and grant the API role schema usage plus insert/id-select access.
+   Migrations are not run by API replicas.
 5. Budget database connections before raising the HPA maximum. At five replicas and the configured
    pool maximum of 10, API pools can open up to 50 connections, in addition to migrations,
    maintenance workers, monitoring, and administrative connections. Confirm the database or

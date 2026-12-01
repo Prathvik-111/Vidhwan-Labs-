@@ -1,12 +1,12 @@
 import { clock, getDb, persist } from "../db.js";
-import { audit, currentActor, fail, findOwned, notFound, resolveTenant, validation } from "../core.js";
+import { audit, currentActor, fail, findOwned, forbidden, notFound, resolveTenant, validation } from "../core.js";
 import { contentIndex, getPack, projectQuestion, questionById } from "../packs.js";
 import { projectManifest } from "../engine/manifest.js";
 import { computeMastery, computeReadiness, weakAndStrong } from "../engine/mastery.js";
 import { generatePlan, localDate, PlanConfigurationError } from "../engine/plan.js";
 import { canTransition, TERMINAL_PLAN_STATUSES } from "../engine/stateMachines.js";
 import { remainingFor, usageToday } from "../gateway.js";
-import { validateDailyMinutes, validateFreeText, uuid } from "../../shared/validation.js";
+import { validateDailyMinutes, uuid } from "../../shared/validation.js";
 
 // ---------- context helpers ----------
 export function tenantContext(req) {
@@ -231,26 +231,28 @@ export const learnerRoutes = {
 
   "POST /consents": (req) => {
     const ctx = tenantContext(req);
-    const { packId, type, version, granted, guardian } = req.body ?? {};
+    const { packId, type, version, granted } = req.body ?? {};
     const pack = getPack(packId);
     if (!pack || !ctx.tenant.enabledPacks.includes(packId)) throw notFound();
+    let userId = ctx.actor.user.id;
+    if (type === "guardian") {
+      if (!["tenant_admin", "platform_admin"].includes(ctx.role)) throw forbidden();
+      if (!req.body.userId) throw validation({ userId: "required" });
+      userId = req.body.userId;
+      if (!getDb().memberships.some((membership) => membership.tenantId === ctx.tenant.id && membership.userId === userId)) throw notFound();
+    }
     const fieldErrors = {};
     if (!["profile", "guardian", "voice"].includes(type)) fieldErrors.type = "invalid";
     if (version !== pack.manifest.consent_requirements.version) fieldErrors.version = "stale_version";
     if (granted !== true) fieldErrors.granted = "must_be_true";
-    if (type === "guardian") {
-      if (validateFreeText(guardian?.name, { max: 100 })) fieldErrors["guardian.name"] = "required";
-      if (!["parent", "legal_guardian"].includes(guardian?.relationship)) fieldErrors["guardian.relationship"] = "required";
-      if (guardian?.confirmed !== true) fieldErrors["guardian.confirmed"] = "must_be_true";
-    }
     if (Object.keys(fieldErrors).length) throw validation(fieldErrors);
     const db = getDb();
-    for (const consent of db.consents) if (consent.userId === ctx.actor.user.id && consent.tenantId === ctx.tenant.id && consent.packId === packId && consent.type === type && consent.status === "granted") consent.status = "expired";
-    const consent = { id: uuid(), tenantId: ctx.tenant.id, userId: ctx.actor.user.id, packId, type, version, status: "granted", grantedAt: clock.iso(), guardian: type === "guardian" ? { name: guardian.name.trim(), relationship: guardian.relationship } : undefined };
+    for (const consent of db.consents) if (consent.userId === userId && consent.tenantId === ctx.tenant.id && consent.packId === packId && consent.type === type && consent.status === "granted") consent.status = "expired";
+    const consent = { id: uuid(), tenantId: ctx.tenant.id, userId, packId, type, version, status: "granted", grantedAt: clock.iso() };
     db.consents.push(consent);
-    audit({ actor: ctx.actor, tenantId: ctx.tenant.id, action: `consent.${type}.granted`, target: consent.id });
+    audit({ actor: ctx.actor, tenantId: ctx.tenant.id, action: `consent.${type}.granted`, target: userId });
     persist();
-    return { status: 201, data: { id: consent.id, packId, type, version, status: consent.status, grantedAt: consent.grantedAt } };
+    return { status: 201, data: { id: consent.id, userId, packId, type, version, status: consent.status, grantedAt: consent.grantedAt } };
   },
 
   "POST /consents/:id/revoke": (req) => {

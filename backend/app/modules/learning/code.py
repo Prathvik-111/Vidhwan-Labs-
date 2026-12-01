@@ -48,7 +48,7 @@ class RunIn(BaseModel):
 class CodeRunIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source: str = Field(min_length=1, max_length=20000)
-    language: Literal["python", "java"]
+    language: Literal["python", "java", "cpp"]
 
 
 def normalize_submission(payload: dict, expected_output: str | None) -> tuple[str, dict]:
