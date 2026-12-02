@@ -17,6 +17,8 @@ from .core.metrics import render as render_metrics
 from .core.middleware import RequestContextMiddleware
 from .modules.appapi.activities import router as app_activities_router
 from .modules.appapi.assessments import router as app_assessments_router
+from .modules.appapi.enquiries import router as app_enquiries_router
+from .modules.appapi.notifications import router as app_notifications_router
 from .modules.appapi.files import router as app_files_router
 from .modules.appapi.learner import router as app_learner_router
 from .modules.appapi.people import router as app_people_router
@@ -80,7 +82,7 @@ def create_app() -> FastAPI:
 
     api = APIRouter(prefix="/api/v1")
     # app_learner_router first: where the app contract and older routes share a path, the contract wins (ADR 12)
-    for r in (app_learner_router, app_assessments_router, app_activities_router, app_staff_router, app_files_router, app_people_router, auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
+    for r in (app_learner_router, app_assessments_router, app_activities_router, app_staff_router, app_files_router, app_people_router, app_enquiries_router, app_notifications_router, auth_router, users_router, tenants_router, coach_router, packs_router, assessments_router, activities_router,
               code_router, conversations_router, plans_router, progress_router, gateway_router):
         api.include_router(r)
     app.include_router(api)

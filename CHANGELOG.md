@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — demo fixes (Render)
+
+- Fixed: adults adding *Class 10 Maths* were asked for consent again and again (activation demanded guardian
+  consent from everyone). Guardian consent now applies only to learners in the pack's minor age bands; minors
+  still need it recorded by their organisation.
+- Every pack is open to every adult age band; the header pack switcher lists activated packs and "Explore learning
+  packs"; existing workspaces are synced to every self-serve pack and the newest pack versions at start-up.
+- Coding practice works without Judge0: built-in runner for Python, C++ and Java (demo deploys only; refused in
+  production). The app no longer claims "no network" unless it is enforced.
+- Admin → Website enquiries: platform admins read and triage contact-form messages (row-level security).
+- Notifications: a header bell for learners, coaches and admins (new enquiry, member joined, plan ready,
+  results ready).
+
 ## [Unreleased]
 
 ### Added (2026-12-01)

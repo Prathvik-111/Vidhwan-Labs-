@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "pack_id": "school",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "status": "published",
   "display_name": { "en": "Class 10 Maths Revision", "hi": "कक्षा 10 गणित पुनरावृत्ति" },
   "description": {
@@ -80,7 +80,7 @@
     "version": "2026-11-school-v1",
     "requires_guardian": true,
     "age_band_required": true,
-    "allowed_age_bands": ["13_15", "16_17", "18_24"],
+    "allowed_age_bands": ["13_15", "16_17", "18_24", "25_34", "35_44", "45_plus"],
     "minor_age_bands": ["13_15", "16_17"]
   },
   "profile_fields": [

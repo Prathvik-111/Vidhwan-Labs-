@@ -188,6 +188,27 @@ paths:
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
+  /admin/enquiries:
+    get:
+      operationId: getAdminEnquiries
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/enquiries/{id}:
+    patch:
+      operationId: patchAdminEnquiriesId
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
   /admin/packs:
     get:
       operationId: getAdminPacks
@@ -776,6 +797,37 @@ paths:
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /notifications/read-all:
+    post:
+      operationId: postNotificationsReadAll
+      tags: [operations]
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
+  /notifications/{id}/read:
+    post:
+      operationId: postNotificationsIdRead
+      tags: [operations]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/TenantId' }
+      responses:
+        "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
+        default: { $ref: '#/components/responses/Error' }
   /packs/{packId}/manifest:
     get:
       operationId: getPacksPackIdManifest
@@ -827,7 +879,7 @@ paths:
       security: []
       parameters:
         - { $ref: '#/components/parameters/RequestId' }
-      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string","nullable":true},"organisation":{"type":"string","nullable":true},"enquiryType":{"type":"string"},"message":{"type":"string"},"privacyAccepted":{"type":"boolean"}},"required":["name","email","phone","organisation","enquiryType","message","privacyAccepted"]} } } }
+      requestBody: { required: true, content: { application/json: { schema: {"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string","nullable":true},"organisation":{"type":"string","nullable":true},"enquiryType":{"type":"string"},"message":{"type":"string"},"privacyAccepted":{"type":"boolean"},"website":{"type":"string"}},"required":["name","email","phone","organisation","enquiryType","message","privacyAccepted","website"]} } } }
       responses:
         "2XX": { description: Success envelope, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }
         default: { $ref: '#/components/responses/Error' }

@@ -23,6 +23,7 @@ from ..gateway import conversations as legacy_conv
 from ..gateway.service import AIRequest, call, wrap_untrusted
 from ..learning import activities as legacy_act
 from ..learning import code as legacy_code
+from ..learning import local_runner
 from ..learning.code import dispatch_cases, evaluate_cases, judge0_pending, poll_cases
 from ..learning.common import active_profile
 from . import fallbacks as fb
@@ -35,6 +36,12 @@ router = APIRouter(tags=["app-activities"])
 TYPES = ("quiz", "lesson", "code", "conversation", "speaking", "reflection")
 MAX_CONVERSATION_CHARS = 1500   # same bound as the app (src/shared/validation.js POLICY_BOUNDS)
 CODE_LIMITS = {"timeSeconds": 2, "memoryLimitKb": 128000}
+
+
+def _code_limits() -> dict:
+    """`network` is False only when outbound network is actually blocked for the learner's program."""
+    local = legacy_code.use_local_runner()
+    return {**CODE_LIMITS, "network": not local_runner.network_isolated() if local else False}
 
 
 # ------------------------------------------------------------------ context
@@ -233,7 +240,7 @@ async def _present(conn, ctx, row, app, content) -> dict:
                             "starter": problem["starter"], "functionName": problem.get("function_name"),
                             "testCount": len(problem.get("test_cases") or []) or problem.get("hidden_test_count")},
                 "languages": settings.get("languages", ["python"]), "maxSourceBytes": settings.get("max_source_bytes", 20000),
-                "limits": CODE_LIMITS, "hintsUsed": data["hintsUsed"], "maxHintLevel": len(problem["hints"]),
+                "limits": _code_limits(), "hintsUsed": data["hintsUsed"], "maxHintLevel": len(problem["hints"]),
                 "hints": problem["hints"][:data["hintsUsed"]],
                 "solution": problem.get("solution") if data.get("solutionRevealed") else None}
     if kind == "conversation":
@@ -453,7 +460,7 @@ def _problem(content: dict, pid: str) -> dict:
 def _project_job(job, problem: dict | None) -> dict:
     status, result = job["status"], job["result_json"] or {}
     out = {"id": job["id"], "kind": job["kind"], "status": status, "language": result.get("language"),
-           "createdAt": job["created_at"].isoformat(), "limits": {**CODE_LIMITS, "network": False}, "result": None,
+           "createdAt": job["created_at"].isoformat(), "limits": _code_limits(), "result": None,
            "retryable": status in ("timed_out", "unavailable")}
     if status in ("passed", "failed"):
         if job["kind"] == "run":

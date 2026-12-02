@@ -23,10 +23,25 @@ async def active_profile(conn, ctx: Ctx, pack_id: str):
     return row
 
 
+async def guardian_needed(conn, user_id: UUID, manifest: Manifest) -> bool:
+    """Guardian consent applies to minors only: for app-format packs, learners whose age band is one of the pack's
+    minor age bands. Backend-format packs (no age bands) keep requiring it for everyone."""
+    if "guardian" not in manifest.consent_requirements:
+        return False
+    app = await conn.fetchval("SELECT app_manifest_json FROM pack_versions WHERE pack_id=$1 AND version=$2",
+                              manifest.pack_id, manifest.version)
+    if not app:
+        return True
+    minor_bands = (app.get("consent_requirements") or {}).get("minor_age_bands") or []
+    return await conn.fetchval("SELECT age_band FROM users WHERE id=$1", user_id) in minor_bands
+
+
 async def ensure_consent(conn, user_id: UUID, manifest: Manifest):
     """Latest consent row of each required type must be 'granted' (checked on every restricted action,
     so a revoked consent blocks the very next call)."""
     for need in manifest.consent_requirements:
+        if need == "guardian" and not await guardian_needed(conn, user_id, manifest):
+            continue
         st = await conn.fetchval("SELECT status FROM consents WHERE user_id=$1 AND consent_type=$2 "
                                  "ORDER BY created_at DESC LIMIT 1", user_id, need)
         if st != "granted":

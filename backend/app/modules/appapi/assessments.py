@@ -11,7 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
-from ...core import db, idempotency
+from ...core import notify, db, idempotency
 from ...core.deps import Ctx, get_ctx
 from ...core.envelope import ok
 from ...core.errors import err
@@ -273,6 +273,7 @@ async def app_submit(aid: UUID, request: Request, ctx: Ctx = Depends(get_ctx), k
         return await legacy.submit(aid, request, ctx=ctx, key=key)
     async with db.tx(ctx) as conn:
         a = await _app_row(conn, ctx, aid, lock=True)
+        submitted = []
 
         async def work():
             row = await _expire_if_needed(conn, ctx, a)
@@ -282,6 +283,11 @@ async def app_submit(aid: UUID, request: Request, ctx: Ctx = Depends(get_ctx), k
             if unanswered:
                 raise err("VALIDATION_ERROR", "Answer every question before submitting.", details={"unansweredItemIds": unanswered})
             await _close(conn, ctx, row, "submitted")
+            submitted.append(True)
             return await _project(conn, await _app_row(conn, ctx, aid))
         status, data = await idempotency.run(conn, ctx, request, key, {"aid": str(aid)}, work, status=200)
+    if submitted:   # not on an idempotent replay
+        await notify.to_users([ctx.user_id], "results_ready", "Your assessment results are ready",
+                              "See your readiness score and the topics to work on next.",
+                              f"/app/assessment/{aid}", ctx.tenant_id)
     return ok(data, status)

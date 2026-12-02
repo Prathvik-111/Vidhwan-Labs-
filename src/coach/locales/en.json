@@ -40,6 +40,7 @@
     "adminPacks": "Learning packs",
     "adminUsage": "AI usage",
     "adminAudit": "Audit log",
+    "adminEnquiries": "Website enquiries",
     "profile": "Profile",
     "settings": "Settings",
     "more": "More",
@@ -444,7 +445,7 @@
   "code": {
     "unavailable": "The code runner isn't available right now. Your code is safe here — try again in a few minutes.",
     "demoNotice": "Demo only: submitted code is not executed; results are simulated.",
-    "runnerNotice": "Code runs in an isolated sandbox and is checked against the pack's test cases.",
+    "runnerNotice": "Your code runs on our server with time and memory limits and is checked against the pack's test cases.",
     "difficulty": { "1": "EASY", "2": "MEDIUM", "3": "HARD" },
     "testCount": "{{count}} test cases on submit",
     "example": "Example {{n}}",
@@ -462,7 +463,8 @@
     "run": "Run sample tests",
     "submit": "Submit",
     "cancel": "Cancel job",
-    "limits": "Time limit {{seconds}} s · memory {{memory}} MB · no network",
+    "limits": "Time limit {{seconds}} s · memory {{memory}} MB",
+    "noNetwork": "no network",
     "status": { "created": "Created", "queued": "Waiting in queue", "running": "Running", "passed": "Passed", "failed": "Not passed yet", "timed_out": "Time limit reached", "cancelled": "Cancelled", "unavailable": "Unavailable" },
     "testsResult": "{{passed}} of {{total}} test cases passed",
     "timedOut": "Your code took longer than {{seconds}} seconds. Check for loops that never end, then try again.",
@@ -664,6 +666,40 @@
     "learner": "Learner",
     "scoreOrLevel": "Score / level",
     "indicatorNote": "Scores are indicators with a confidence level, not judgements."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "label": "Notifications",
+    "labelUnread": "Notifications, {{count}} unread",
+    "markAll": "Mark all as read",
+    "empty": "You're all caught up.",
+    "failed": "Couldn't load notifications. They'll refresh automatically.",
+    "unread": "Unread"
+  },
+  "enquiries": {
+    "subtitle": "Messages sent through the contact form on the Vidhwan Labs website. Only platform admins can see them.",
+    "filter": "Filter by status",
+    "empty": "No enquiries here",
+    "emptyBody": "New messages from the website contact form will appear here.",
+    "setStatus": "Status",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "closed": "Closed",
+      "spam": "Spam",
+      "all": "All"
+    },
+    "type": {
+      "ai_solutions": "AI solutions",
+      "student_training": "Student training",
+      "hr_consulting": "HR consulting",
+      "partnership": "Partnership",
+      "other": "Other",
+      "institution_pilot": "Institution pilot",
+      "labs_waitlist": "Labs waitlist",
+      "learning_programs": "Learning programmes",
+      "general": "General"
+    }
   },
   "admin": {
     "kicker": "ADMIN",

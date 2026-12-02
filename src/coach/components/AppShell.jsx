@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, BookOpen, Building2, CalendarDays, ChartNoAxesColumn, CircleHelp, ClipboardCheck, Cpu, FileText, LayoutDashboard, Lock, LogOut, Menu, Settings, ShieldCheck, UserPlus, UserRound, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Building2, CalendarDays, ChartNoAxesColumn, CircleHelp, ClipboardCheck, Cpu, FileText, Inbox, LayoutDashboard, Lock, LogOut, Menu, Settings, ShieldCheck, UserPlus, UserRound, Users, X } from "lucide-react";
 import { useSession, hasUnsavedDrafts } from "../state/session.jsx";
 import { useOnline } from "../state/hooks.js";
 import { can } from "../../shared/permissions.js";
@@ -9,8 +9,11 @@ import { pickText } from "../i18n.js";
 import { api } from "../../services/apiClient.js";
 import { Button, Dialog, Field, useFieldMessage } from "./ui.jsx";
 import { usingMockApi } from "../../services/apiClient.js";
+import { NotificationBell } from "./NotificationBell.jsx";
 
 const CORPORATE_URL = import.meta.env.VITE_CORPORATE_URL || "/";
+
+const ADD_PACK = "__add_pack__";
 
 function useNavItems() {
   const { role, manifest, activePackId, learnerPacks } = useSession();
@@ -38,6 +41,7 @@ function useNavItems() {
         { to: "/app/admin/tenants", key: "adminTenants", icon: Building2 },
         { to: "/app/admin/packs", key: "adminPacks", icon: BookOpen },
         { to: "/app/admin/usage", key: "adminUsage", icon: Cpu, mobile: true },
+        ...(can(role, "admin.enquiries.read") ? [{ to: "/app/admin/enquiries", key: "adminEnquiries", icon: Inbox }] : []),
         { to: "/app/admin/audit", key: "adminAudit", icon: ShieldCheck },
       );
     }
@@ -105,6 +109,7 @@ export function AppShell() {
   if (user?.hasPin && !unlocked) return <PinLock onUnlock={() => { try { sessionStorage.setItem(UNLOCK_KEY, "1"); } catch { /* ignore */ } setUnlocked(true); }} />;
 
   const activated = learnerPacks.filter((pack) => pack.activated);
+  const canAddPack = learnerPacks.some((pack) => !pack.activated && pack.status === "published");
   const requestSwitch = (kind, id) => {
     if (hasUnsavedDrafts()) setPendingSwitch({ kind, id });
     else if (kind === "tenant") session.switchTenant(id);
@@ -151,13 +156,15 @@ export function AppShell() {
                 </select>
               </label>
             )}
-            {role === "learner" && activated.length > 1 && (
+            {role === "learner" && activated.length > 0 && (activated.length > 1 || canAddPack) && (
               <label className="vc-switch"><span className="vc-sr">{t("nav.switchPack")}</span>
-                <select value={activePackId ?? ""} onChange={(event) => requestSwitch("pack", event.target.value)}>
+                <select value={activePackId ?? ""} onChange={(event) => (event.target.value === ADD_PACK ? navigate("/app/onboarding?addPack=1") : requestSwitch("pack", event.target.value))}>
                   {activated.map((pack) => <option key={pack.packId} value={pack.packId}>{pickText(pack.displayName, i18n.language)}</option>)}
+                  {canAddPack && <option value={ADD_PACK}>+ {t("nav.addPack")}</option>}
                 </select>
               </label>
             )}
+            <NotificationBell />
             {user?.hasPin && <button type="button" className="vc-icon-btn" onClick={lock} aria-label={t("pin.lockNow")} title={t("pin.lockNow")}><Lock size={16} /></button>}
             <span className="vc-user" data-initial={initial}><small>{user?.displayName ?? user?.email}</small></span>
             <button type="button" className="vc-icon-btn" onClick={session.logout} aria-label={t("common.signOut")} title={t("common.signOut")}><LogOut size={16} /></button>

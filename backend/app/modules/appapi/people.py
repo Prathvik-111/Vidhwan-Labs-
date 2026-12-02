@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...core import audit, db, mailer
+from ...core import audit, db, mailer, notify
 from ...core.config import get_settings
 from ...core.deps import Ctx, get_ctx
 from ...core.envelope import ok
@@ -110,4 +110,15 @@ async def app_accept_invite(token: str, ctx: Ctx = Depends(get_ctx)):
         await conn.execute("UPDATE invites SET used_at=now() WHERE id=$1", invite["id"])
         await audit.log(conn, tenant_id=tenant_id, actor_id=ctx.user_id, action="invite.accepted", target_type="tenant",
                         target_id=tenant_id, metadata={"role": invite["role"]})
+    who = await _display(ctx.user_id)
+    await notify.to_users([a for a in await notify.tenant_admins(tenant_id) if a != ctx.user_id], "member_joined",
+                          f"{who} joined {invite['name'][:80]}", f"Role: {invite['role'].replace('_', ' ')}", "/app/admin/people", tenant_id)
+    await notify.to_users([ctx.user_id], "joined_organisation", f"You joined {invite['name'][:80]}",
+                          "Switch to it from the workspace menu at the top.", "/app", tenant_id)
     return ok({"tenantId": tenant_id, "tenantName": invite["name"], "role": invite["role"]})
+
+
+async def _display(user_id) -> str:
+    async with db.tx(actor_id=user_id, role="system") as conn:
+        row = await conn.fetchrow("SELECT display_name, email_normalized FROM users WHERE id=$1", user_id)
+    return ((row and (row["display_name"] or row["email_normalized"])) or "A new member")[:80]

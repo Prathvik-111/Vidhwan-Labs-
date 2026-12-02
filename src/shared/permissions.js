@@ -16,6 +16,7 @@ export const PERMISSIONS = Object.freeze({
   "admin.usage.read": ["tenant_admin", "platform_admin"],
   "admin.audit.read": ["tenant_admin", "platform_admin"],
   "admin.people.manage": ["tenant_admin", "platform_admin"],
+  "admin.enquiries.read": ["platform_admin"],
 });
 
 /** Scope notes rendered in docs/PERMISSIONS.md and enforced in the mock API. */

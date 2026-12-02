@@ -18,7 +18,7 @@ const results = [];
 const step = async (name, fn) => {
   const t = Date.now();
   try { await fn(); results.push(["PASS", name, Date.now() - t]); console.log("PASS", name); }
-  catch (e) { results.push(["FAIL", name, e.message.split("\n")[0]]); console.log("FAIL", name, e.message.split("\n").slice(0, 3).join(" | ")); throw e; }
+  catch (e) { await page.screenshot({ path: `${SHOTS}/FAILED-${results.length + 1}.png`, fullPage: true }).catch(() => {}); results.push(["FAIL", name, e.message.split("\n")[0]]); console.log("FAIL", name, e.message.split("\n").slice(0, 3).join(" | ")); throw e; }
 };
 const mailsFor = (to) => fs.readdirSync(INBOX).sort().map((f) => JSON.parse(fs.readFileSync(path.join(INBOX, f), "utf8"))).filter((m) => m.rcptTos.includes(to));
 async function waitMail(to, match, after) {
@@ -158,6 +158,98 @@ try {
     console.log("   landed on:", page.url(), "|", h);
     if (/couldn't find/i.test(h)) throw new Error("learner home did not load");
   });
+  const cont = () => page.getByRole("button", { name: /^continue$/i }).click();
+  const pickFirstChoices = async () => {
+    for (const set of await page.locator("fieldset.vc-choice-grid").all()) await set.locator("button[aria-pressed]").first().click();
+    for (const sel of await page.locator("main select").all()) {
+      if (await sel.inputValue()) continue;
+      const values = await sel.locator("option").evaluateAll((opts) => opts.filter((o) => o.value && !o.disabled).map((o) => o.value));
+      if (values.length) await sel.selectOption(values[0]);
+    }
+    for (const input of await page.locator("main input[type=text]:visible").all()) if (!(await input.inputValue())) await input.fill("Test");
+  };
+  await step("an adult adds Class 10 Maths from the pack switcher (consent -> activation, no guardian loop)", async () => {
+    await page.goto(`${APP}/app`);
+    const switcher = page.getByLabel("Switch learning pack");
+    await switcher.waitFor({ timeout: 15000 });
+    await switcher.selectOption({ label: "+ Explore learning packs" });
+    await page.waitForURL(/addPack=1/);
+    await page.getByRole("button", { name: /Maths/ }).click(); await cont();
+    await page.getByRole("heading", { name: "About you" }).waitFor();
+    await page.getByLabel("Age group").selectOption("25_34"); await cont();
+    await page.getByRole("heading", { name: "Your goal and time" }).waitFor();
+    await page.getByText("Board", { exact: true }).waitFor();
+    await pickFirstChoices(); await cont();
+    await page.getByRole("heading", { name: "Your consent" }).waitFor();
+    await page.getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: /finish/i }).click();
+    await page.waitForURL(/\/app\/(assessment|plan)/, { timeout: 15000 });
+    const options = await page.getByLabel("Switch learning pack").locator("option").allTextContents();
+    console.log("   switcher:", options.join(" | "));
+    if (!options.some((o) => /Maths/.test(o)) || !options.some((o) => /Placement/.test(o))) throw new Error("both packs should be switchable");
+  });
+  await step("the notification bell shows the learner's own updates", async () => {
+    await page.getByRole("button", { name: /^Notifications/ }).click();
+    await page.getByRole("dialog", { name: "Notifications" }).getByText(/is ready/).first().waitFor({ timeout: 10000 });
+    await page.screenshot({ path: `${SHOTS}/08-notifications.png` });
+    await page.keyboard.press("Escape");
+  });
+  await step("coding practice runs on the server: Two Sum passes every hidden test", async () => {
+    const content = JSON.parse(fs.readFileSync(new URL("../../packs/placement/content.json", import.meta.url), "utf8"));
+    const problem = content.coding_problems.find((x) => x.id === "two-sum");
+    await page.getByLabel("Switch learning pack").selectOption({ label: "Placement Preparation" });
+    await page.goto(`${APP}/app/practice`);
+    await page.locator("section", { hasText: "Coding problems" }).getByRole("button", { name: "Arrays" }).click();
+    await page.waitForURL(/\/activity\/code\//, { timeout: 15000 });
+    const languages = (process.env.JOURNEY_LANGS || "python").split(",");
+    for (const language of languages) {
+      await page.locator("#code-language").selectOption(language);
+      const head = problem.starter[language].split("\n").filter((l) => /^(#include|import |using namespace)/.test(l)).join("\n");
+      await page.locator("#code-source").fill(`${head}\n${problem.solution[language]}`);
+      await page.getByRole("button", { name: "Submit", exact: true }).click();
+      const verdict = page.getByText(/^(Passed|Not passed yet|Unavailable|Time limit reached)$/).first();
+      await verdict.waitFor({ timeout: 120000 });
+      const text = await verdict.textContent();
+      console.log(`   ${language}: ${text}`);
+      if (text !== "Passed") throw new Error(`${language} solution was not accepted: ${text}`);
+      if (languages.length > 1) { await page.goto(`${APP}/app/practice`); await page.locator("section", { hasText: "Coding problems" }).getByRole("button", { name: "Arrays" }).click(); await page.waitForURL(/\/activity\/code\//); }
+    }
+    await page.screenshot({ path: `${SHOTS}/09-code-passed.png`, fullPage: true });
+  });
+  if (process.env.JOURNEY_ADMIN_EMAIL) {
+    await step("a website enquiry reaches the platform admin (bell + Admin > Website enquiries)", async () => {
+      const who = `Journey Enquirer ${Date.now() % 100000}`;
+      const site = await browser.newPage();
+      await site.goto(`${APP}/contact`);
+      const contact = await site.locator("form.contact-form").waitFor({ timeout: 8000 }).then(() => 1).catch(() => 0);
+      if (contact) {          // the real website form (single-service deploy)
+        await site.getByLabel("Full name").fill(who);
+        await site.getByLabel("Email address").fill(`enquirer.${Date.now()}@example.com`);
+        await site.getByLabel("Enquiry type").selectOption("student_training");
+        await site.getByLabel("Your message").fill("We would like a placement bootcamp for our final-year students.");
+        await site.locator("#enq-privacyAccepted").check();
+        await site.getByRole("button", { name: /send message/i }).click();
+        await site.getByText(/message received/i).waitFor({ timeout: 15000 });
+      } else {                // dev stack: the website is not served here, post what the form posts
+        const r = await site.request.post(`${API}/api/v1/public/enquiries`, { data: { name: who, email: `enquirer.${Date.now()}@example.com`, enquiryType: "student_training", message: "We would like a placement bootcamp for our final-year students.", privacyAccepted: true, website: "" } });
+        if (r.status() !== 202) throw new Error(`enquiry ${r.status()}`);
+      }
+      console.log("   sent via", contact ? "the website contact form" : "the public enquiry API");
+      await site.close();
+      const admin = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+      await admin.goto(`${APP}/login`);
+      await admin.getByLabel("Email address").fill(process.env.JOURNEY_ADMIN_EMAIL);
+      await admin.getByLabel("Password", { exact: true }).fill(process.env.JOURNEY_ADMIN_PASSWORD);
+      await admin.getByRole("button", { name: /sign in/i }).click();
+      await admin.waitForURL(/\/app/);
+      await admin.getByRole("button", { name: /Notifications, \d+ unread/ }).click();
+      await admin.getByRole("button", { name: new RegExp(`New website enquiry from ${who}`) }).click();
+      await admin.waitForURL(/\/app\/admin\/enquiries/);
+      await admin.getByText(who).first().waitFor();
+      await admin.screenshot({ path: `${SHOTS}/10-admin-enquiries.png`, fullPage: true });
+      await admin.close();
+    });
+  }
 } catch { /* reported below */ }
 console.log("\nemails received for", email, ":", mailsFor(email).map((m) => m.subject));
 console.log("page errors:", errors);

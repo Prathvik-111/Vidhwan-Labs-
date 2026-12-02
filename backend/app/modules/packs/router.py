@@ -6,7 +6,7 @@ import json
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...core import audit, db, idempotency
+from ...core import notify, audit, db, idempotency
 from ...core.deps import Ctx, get_ctx, require_roles
 from ...core.envelope import ok
 from ...core.errors import err
@@ -246,6 +246,12 @@ async def activate(learner_id: str, pack_id: Code, body: ActivateIn, request: Re
                                     "packVersion": pv["version"]},
                     "next": "assessment" if start_rule == "assessment_first" else "plan"}
         status, data = await idempotency.run(conn, ctx, request, key, body.model_dump(), work, status=201)
+    if data.get("created"):
+        name = ((pv["app_manifest_json"] or {}).get("display_name") or {}).get("en") or pack_id
+        first = data.get("next") == "assessment"
+        await notify.to_users([ctx.user_id], "plan_ready", f"{name} is ready",
+                              "Start with a short assessment so your plan fits you." if first else "Your daily plan is ready.",
+                              "/app/assessment" if first else "/app/plan", ctx.tenant_id)
     return ok(data, status)
 
 

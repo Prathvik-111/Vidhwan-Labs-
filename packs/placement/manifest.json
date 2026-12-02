@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "pack_id": "placement",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "status": "published",
   "display_name": { "en": "Placement Preparation", "hi": "प्लेसमेंट की तैयारी" },
   "description": {
@@ -85,7 +85,7 @@
     "version": "2026-11-placement-v1",
     "requires_guardian": false,
     "age_band_required": true,
-    "allowed_age_bands": ["18_24", "25_34", "35_plus"],
+    "allowed_age_bands": ["18_24", "25_34", "35_44", "45_plus"],
     "minor_age_bands": []
   },
   "profile_fields": [

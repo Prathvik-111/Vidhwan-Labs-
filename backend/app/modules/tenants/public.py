@@ -1,4 +1,5 @@
 """Public corporate enquiry intake. Isolated from learner and tenant tables."""
+from uuid import uuid4
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -8,7 +9,7 @@ from ...core.crypto import encrypt_blob
 from ...core.deps import client_ip_hash
 from ...core.envelope import ok
 from ...core.errors import err
-from ...core import mailer
+from ...core import mailer, notify
 import asyncpg
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
@@ -63,10 +64,14 @@ async def create_enquiry(body: EnquiryIn, request: Request):
         if s.env == "production":
             raise err("SERVICE_UNAVAILABLE")
         async with db.tx(role="system") as conn:
-            eid = await conn.fetchval(
-                "INSERT INTO corporate_enquiries(company_name,contact_name,email_normalized,phone,message)"
-                " VALUES($1,$2,$3,$4,$5) RETURNING id",
-                company, contact, body.email.lower(), body.phone, body.message)
+            eid = uuid4()   # no RETURNING: only platform admins may read enquiries back (row-level security)
+            await conn.execute(
+                "INSERT INTO corporate_enquiries(id,company_name,contact_name,email_normalized,phone,message,enquiry_type)"
+                " VALUES($1,$2,$3,$4,$5,$6,$7)",
+                eid, company, contact, body.email.lower(), body.phone, body.message, body.enquiryType or "general")
+    await notify.to_users(await notify.platform_admins(), "enquiry_received", f"New website enquiry from {contact[:80]}",
+                          f"{(body.enquiryType or 'general').replace('_', ' ').capitalize()} · {company[:80]}",
+                          "/app/admin/enquiries")
     if s.corporate_enquiry_notification_email:
         mailer.send_in_background("corporate_enquiry", s.corporate_enquiry_notification_email, {
             "name": contact,

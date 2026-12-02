@@ -208,10 +208,10 @@
 .vc-app .vc-badge-high { background: var(--c-success-soft); color: var(--c-success); }
 .vc-app .vc-badge-medium { background: var(--c-blue-soft); color: var(--c-blue); }
 .vc-app .vc-badge-low { background: var(--c-amber-soft); color: var(--c-amber); }
-.vc-app .vc-pill-completed, .vc-app .vc-pill-submitted, .vc-app .vc-pill-granted, .vc-app .vc-pill-active, .vc-app .vc-pill-published, .vc-app .vc-pill-clean, .vc-app .vc-pill-passed { background: var(--c-success-soft); color: var(--c-success); }
-.vc-app .vc-pill-in_progress, .vc-app .vc-pill-processing, .vc-app .vc-pill-scheduled, .vc-app .vc-pill-queued, .vc-app .vc-pill-running, .vc-app .vc-pill-draft { background: var(--c-blue-soft); color: var(--c-blue); }
-.vc-app .vc-pill-skipped, .vc-app .vc-pill-superseded, .vc-app .vc-pill-expired, .vc-app .vc-pill-abandoned, .vc-app .vc-pill-retired, .vc-app .vc-pill-revoked { background: var(--c-surface-3); color: var(--c-muted); }
-.vc-app .vc-pill-failed, .vc-app .vc-pill-suspended, .vc-app .vc-pill-rejected { background: var(--c-danger-soft); color: var(--c-danger); }
+.vc-app .vc-pill-contacted, .vc-app .vc-pill-completed, .vc-app .vc-pill-submitted, .vc-app .vc-pill-granted, .vc-app .vc-pill-active, .vc-app .vc-pill-published, .vc-app .vc-pill-clean, .vc-app .vc-pill-passed { background: var(--c-success-soft); color: var(--c-success); }
+.vc-app .vc-pill-new, .vc-app .vc-pill-in_progress, .vc-app .vc-pill-processing, .vc-app .vc-pill-scheduled, .vc-app .vc-pill-queued, .vc-app .vc-pill-running, .vc-app .vc-pill-draft { background: var(--c-blue-soft); color: var(--c-blue); }
+.vc-app .vc-pill-closed, .vc-app .vc-pill-skipped, .vc-app .vc-pill-superseded, .vc-app .vc-pill-expired, .vc-app .vc-pill-abandoned, .vc-app .vc-pill-retired, .vc-app .vc-pill-revoked { background: var(--c-surface-3); color: var(--c-muted); }
+.vc-app .vc-pill-spam, .vc-app .vc-pill-failed, .vc-app .vc-pill-suspended, .vc-app .vc-pill-rejected { background: var(--c-danger-soft); color: var(--c-danger); }
 .vc-app .vc-pill-pending_guardian { background: var(--c-amber-soft); color: var(--c-amber); }
 
 /* progress bar */
@@ -819,3 +819,37 @@
 .vc-app .vc-invite-link code { display: block; padding: 10px 12px; border-radius: var(--r-sm, 8px); background: var(--c-surface); color: var(--c-ink); font-size: 13px; overflow-wrap: anywhere; }
 .vc-app .vc-invite-link .vc-btn { justify-self: start; }
 .vc-app .vc-people-cohort .vc-filters { margin-bottom: 18px; }
+
+/* ---- admin: website enquiries */
+.vc-app .vc-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.vc-app .vc-chip { border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 36px; }
+.vc-app .vc-chip.selected { border-color: var(--c-primary); background: var(--c-primary-soft); color: var(--c-primary); font-weight: 600; }
+.vc-app .vc-chip:focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
+.vc-app .vc-enquiry-list { display: grid; gap: 14px; }
+.vc-app .vc-enquiry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.vc-app .vc-enquiry-head p { margin: 4px 0 0; }
+.vc-app .vc-enquiry-message { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; line-height: 1.55; }
+.vc-app .vc-enquiry-contact { margin: 0 0 12px; overflow-wrap: anywhere; }
+.vc-app .vc-enquiry-status { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--c-muted); }
+.vc-app .vc-enquiry-status select { min-height: 38px; }
+
+/* ---- notifications (header bell) */
+.vc-app .vc-notify { position: relative; }
+.vc-app .vc-notify-btn { position: relative; }
+.vc-app .vc-notify-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--c-danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--c-surface); }
+.vc-app .vc-notify-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(380px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 14px; box-shadow: 0 18px 40px rgba(15, 35, 30, .16); z-index: 60; }
+.vc-app .vc-notify-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--c-border); position: sticky; top: 0; background: var(--c-surface); }
+.vc-app .vc-notify-empty { padding: 20px 16px; margin: 0; }
+.vc-app .vc-notify-list { list-style: none; margin: 0; padding: 6px; }
+.vc-app .vc-notify-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; border: 0; background: none; padding: 10px; border-radius: 10px; cursor: pointer; font: inherit; color: var(--c-text); }
+.vc-app .vc-notify-item:hover, .vc-app .vc-notify-item:focus-visible { background: var(--c-surface-3); outline: none; }
+.vc-app .vc-notify-item.unread { background: var(--c-primary-soft); }
+.vc-app .vc-notify-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-surface-3); color: var(--c-primary); }
+.vc-app .vc-notify-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.vc-app .vc-notify-text strong { font-size: 14px; overflow-wrap: anywhere; }
+.vc-app .vc-notify-text span { font-size: 13px; color: var(--c-muted); overflow-wrap: anywhere; }
+.vc-app .vc-notify-text small { font-size: 12px; color: var(--c-muted); }
+.vc-app .vc-notify-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--c-primary); }
+@media (max-width: 760px) {
+  .vc-app .vc-notify-panel { position: fixed; top: 64px; right: 16px; left: 16px; width: auto; }
+}

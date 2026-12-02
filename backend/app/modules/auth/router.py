@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...core import audit, db, mailer, rate_limit
+from ...core import audit, db, mailer, rate_limit, notify
 from ...core.config import get_settings
 from ...core.deps import client_ip_hash
 from ...core.envelope import ok
@@ -180,6 +180,7 @@ async def signup(body: SignupIn, request: Request):
             invite_tenant = UUID(body.inviteToken.split(".", 1)[0])
         except ValueError:
             raise err("INVALID_INVITE")
+    joined_role = None
     async with db.tx(actor_id=user_id, tenant_id=invite_tenant or tenant_id, role="system") as conn:
         invite = None
         if invite_tenant:  # validate the invite BEFORE touching users => no email-existence side channel
@@ -205,6 +206,7 @@ async def signup(body: SignupIn, request: Request):
                                        "VALUES($1,$2,$3,$4)", invite_tenant, invite["cohort_id"], mid,
                                        "coach" if invite["role"] == "coach" else "learner")
                 await conn.execute("UPDATE invites SET used_at=now() WHERE id=$1", invite["id"])
+                joined_role = invite["role"]
             else:  # personal workspace: the user is its learner; self-serve packs are enabled for them
                 await conn.execute("INSERT INTO tenants(id,name,type) VALUES($1,$2,'personal')", tenant_id,
                                    f"{body.email.split('@')[0][:80]}'s workspace")
@@ -227,6 +229,10 @@ async def signup(body: SignupIn, request: Request):
                 body.email)
             if existing:
                 await _issue_verification(conn, existing["id"], body.email)
+    if joined_role:
+        await notify.to_users(await notify.tenant_admins(invite_tenant), "member_joined",
+                              f"{body.email.split('@')[0][:80]} accepted an invitation",
+                              f"Role: {joined_role.replace('_', ' ')}", "/app/admin/people", invite_tenant)
     return ok({"status": "registered" if pre_verified else "verification_required"}, status=201)
 
 

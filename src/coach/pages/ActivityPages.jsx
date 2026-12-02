@@ -294,7 +294,7 @@ function CodeView({ session, setSession }) {
             </div>
           )}
           <div className="vc-code-actions">
-            <span>{t("code.limits", { seconds: session.limits.timeSeconds, memory: Math.round(session.limits.memoryLimitKb / 1024) })}</span>
+            <span>{t("code.limits", { seconds: session.limits.timeSeconds, memory: Math.round(session.limits.memoryLimitKb / 1024) })}{session.limits.network === false ? ` · ${t("code.noNetwork")}` : ""}</span>
             <Button variant="secondary" pending={pending === "run"} disabled={tooLarge || (job && !final)} onClick={() => runJob("run")}>{t("code.run")}</Button>
             <Button pending={pending === "submit"} disabled={tooLarge || (job && !final)} onClick={() => runJob("submit")}>{t("code.submit")}</Button>
           </div>

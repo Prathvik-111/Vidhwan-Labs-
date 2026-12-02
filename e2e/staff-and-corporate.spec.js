@@ -90,6 +90,37 @@ test.describe("coach and admin", () => {
     await expect(page.getByRole("button", { name: /English/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Placement/i })).toHaveCount(0);
   });
+
+  test("platform admin reads and triages website enquiries from a notification", async ({ page }) => {
+    await login(page, "platform@demo.test");
+    const bell = page.getByRole("button", { name: /Notifications, 1 unread/ });
+    await expect(bell).toBeVisible();
+    await bell.click();
+    await page.getByRole("button", { name: /New website enquiry from Ravi Menon/ }).click();
+    await expect(page).toHaveURL(/\/app\/admin\/enquiries/);
+    await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();   // read now
+    await expect(page.getByText("Ravi Menon")).toBeVisible();
+    await expect(page.getByText(/placement bootcamp/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "ravi@example.edu" })).toHaveAttribute("href", "mailto:ravi@example.edu");
+    await page.locator(".vc-enquiry").filter({ hasText: "Ravi Menon" }).getByLabel("Status").selectOption("contacted");
+    await expect(page.getByText("No enquiries here")).toBeVisible();               // left the "New" filter
+    await page.getByRole("button", { name: /^Contacted/ }).click();
+    await expect(page.getByText("Ravi Menon")).toBeVisible();
+    await expect(page.getByText("Farah Khan")).toBeVisible();
+  });
+
+  test("organisation admins and learners cannot open website enquiries", async ({ page }) => {
+    await login(page, "admin@demo.test");
+    await expect(page.getByRole("link", { name: "Website enquiries" })).toHaveCount(0);
+    await page.goto("/app/admin/enquiries");
+    await expect(page.getByText("Ravi Menon")).toHaveCount(0);
+  });
+
+  test("learners have a notification bell too", async ({ page }) => {
+    await login(page, "learner@demo.test");
+    await page.getByRole("button", { name: /^Notifications/ }).click();
+    await expect(page.getByText("You're all caught up.")).toBeVisible();
+  });
 });
 
 test.describe("corporate site", () => {

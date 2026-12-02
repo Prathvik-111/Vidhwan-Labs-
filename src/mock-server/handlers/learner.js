@@ -1,4 +1,5 @@
 import { clock, getDb, persist } from "../db.js";
+import { notifyUsers } from "../notify.js";
 import { audit, currentActor, fail, findOwned, forbidden, notFound, resolveTenant, validation } from "../core.js";
 import { contentIndex, getPack, projectQuestion, questionById } from "../packs.js";
 import { projectManifest } from "../engine/manifest.js";
@@ -414,6 +415,7 @@ export const learnerRoutes = {
     attempt.status = "submitted"; // single atomic transition
     attempt.submittedAt = clock.iso();
     attempt.report = buildReport(pctx.pack, attempt);
+    notifyUsers([ctx.actor.user.id], "results_ready", "Your assessment results are ready", "See your readiness score and the topics to work on next.", `/app/assessment/${attempt.id}`);
     recordResponses(pctx, attempt.itemIds.map((id) => { const question = questionById(pctx.pack, id); return { node: question.node, score: attempt.answers[id].answer === question.answer ? 1 : 0, difficulty: question.difficulty }; }), "assessment");
     persist();
     return { status: 200, data: projectAttempt(attempt, pctx.pack) };

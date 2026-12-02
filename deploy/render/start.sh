@@ -37,13 +37,23 @@ python scripts/migrate.py
 for pack in placement school adult_english; do
   python scripts/load_pack.py "/app/apppacks/$pack" | grep -E "^(valid|published|NOT PUBLISHED)" || true
 done
+# Every workspace gets the newest version of the packs it uses; personal workspaces get every self-serve pack.
+python scripts/sync_tenant_packs.py || echo "[start] pack sync failed (see above)"
 if ! blank "${ADMIN_EMAIL:-}" && ! blank "${ADMIN_PASSWORD:-}"; then
   python scripts/create_platform_admin.py "$ADMIN_EMAIL" || echo "[start] platform admin not created (see above)"
 fi
 
 echo "[start] mail service on 127.0.0.1:8025 (transport: ${MAIL_TRANSPORT:-smtp})"
 export MAIL_SERVICE_URL="http://127.0.0.1:8025"
-MAIL_LINK_ORIGINS="$APP_PUBLIC_URL" HOST=127.0.0.1 PORT=8025 node /mail/src/index.js &
+if [ "$(id -u)" = "0" ]; then
+  MAIL_LINK_ORIGINS="$APP_PUBLIC_URL" HOST=127.0.0.1 PORT=8025 setpriv --reuid=10001 --regid=10001 --clear-groups node /mail/src/index.js &
+else
+  MAIL_LINK_ORIGINS="$APP_PUBLIC_URL" HOST=127.0.0.1 PORT=8025 node /mail/src/index.js &
+fi
+
+# Coding practice: Judge0 if configured, otherwise the built-in runner (demo deploys).
+export LOCAL_CODE_RUNNER="${LOCAL_CODE_RUNNER:-true}"
+python -c 'from app.modules.learning import local_runner as r; print("[start] code runner:", "judge0" if __import__("os").environ.get("JUDGE0_BASE_URL") else ("built-in, languages " + ",".join(l for l in r.LANGS if r.supports(l)) + (", network blocked" if r.network_isolated() else ", network NOT blocked (platform does not allow it)") if r.available() else "unavailable (not running as root)"))' || true
 
 echo "[start] serving $APP_PUBLIC_URL"
 exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-10000}" --proxy-headers --forwarded-allow-ips='*'

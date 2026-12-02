@@ -306,6 +306,62 @@ export function AdminAuditPage() {
   );
 }
 
+// ---------------------------------------------------------------- website enquiries (platform admins)
+const ENQUIRY_STATUSES = ["new", "contacted", "closed", "spam"];
+
+export function AdminEnquiriesPage() {
+  const { t, i18n } = useTranslation();
+  useDocumentTitle(t("nav.adminEnquiries"));
+  const [filter, setFilter] = useState("new");
+  const [saving, setSaving] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const list = useApiQuery(`admin:enquiries:${filter}`, "admin/enquiries", { query: filter === "all" ? {} : { status: filter } });
+  if (list.error) return <PageError error={list.error} onRetry={list.refetch} />;
+  const counts = list.meta?.counts ?? {};
+  const setStatus = async (row, status) => {
+    setSaving(row.id); setActionError(null);
+    try { await api.patch(`admin/enquiries/${row.id}`, { status }); await list.refetch(); }
+    catch (error) { setActionError(error); }
+    finally { setSaving(null); }
+  };
+  return (
+    <div className="vc-page">
+      <PageHeader kicker={t("admin.kicker")} title={t("nav.adminEnquiries")} />
+      <p className="vc-hint">{t("enquiries.subtitle")}</p>
+      <div className="vc-chip-row" role="group" aria-label={t("enquiries.filter")}>
+        {["new", "contacted", "closed", "spam", "all"].map((key) => (
+          <button key={key} type="button" className={`vc-chip ${filter === key ? "selected" : ""}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            {t(`enquiries.status.${key}`)}{key !== "all" && counts[key] !== undefined ? ` (${counts[key]})` : ""}
+          </button>
+        ))}
+      </div>
+      {actionError && <ErrorBanner error={actionError} />}
+      {!list.data ? <Card><Skeleton lines={5} /></Card> : list.data.length === 0 ? <Card><EmptyState title={t("enquiries.empty")}>{t("enquiries.emptyBody")}</EmptyState></Card> : (
+        <div className="vc-enquiry-list">
+          {list.data.map((row) => (
+            <Card key={row.id} className="vc-enquiry">
+              <div className="vc-enquiry-head">
+                <div>
+                  <strong>{row.name}</strong>{row.organisation && row.organisation !== "Website enquiry" && <span className="vc-hint"> · {row.organisation}</span>}
+                  <p className="vc-hint">{formatDateTime(row.createdAt, i18n.language)} · {t(`enquiries.type.${row.enquiryType}`, { defaultValue: row.enquiryType })}</p>
+                </div>
+                <StatusPill status={row.status}>{t(`enquiries.status.${row.status}`)}</StatusPill>
+              </div>
+              <p className="vc-enquiry-message">{row.message}</p>
+              <p className="vc-enquiry-contact"><a href={`mailto:${row.email}`}>{row.email}</a>{row.phone && <> · <a href={`tel:${row.phone.replace(/[^+\d]/g, "")}`}>{row.phone}</a></>}</p>
+              <label className="vc-enquiry-status">{t("enquiries.setStatus")}
+                <select value={row.status} disabled={saving === row.id} onChange={(event) => setStatus(row, event.target.value)}>
+                  {ENQUIRY_STATUSES.map((status) => <option key={status} value={status}>{t(`enquiries.status.${status}`)}</option>)}
+                </select>
+              </label>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- organisation people & cohorts
 const MAX_INVITES = 50;
 

@@ -48,10 +48,11 @@ def test_self_signup_is_a_learner_with_the_default_packs(client, app_packs):
     me = client.get(f"{API}/me", headers=u.h()).json()["data"]
     m = me["memberships"][0]
     assert m["role"] == "learner" and m["tenantStatus"] == "active"
-    assert {p["packId"] for p in m["enabledPacks"]} == {"placement", "adult_english"}
+    from app.core.config import get_settings
+    assert {p["packId"] for p in m["enabledPacks"]} == set(get_settings().personal_pack_list)
     assert me["user"]["textSize"] == "normal" and me["deletionRequest"] is None
     packs = client.get(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h()).json()["data"]
-    assert {p["packId"] for p in packs} == {"placement", "adult_english"}
+    assert {p["packId"] for p in packs} == set(get_settings().personal_pack_list)
     assert all(p["activated"] is False and p["displayName"]["hi"] for p in packs)
 
 
@@ -108,13 +109,15 @@ def _onboard(client, u, age_band="18_24", **body):
 
 def test_activation_follows_the_app_contract(client, app_packs):
     u = make_user(client)
-    fields = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]["profileFields"]
-    required = {f["key"]: f for f in fields if f["required"]}
+    manifest = client.get(f"{API}/packs/placement/manifest", headers=u.h()).json()["data"]
+    version = read_app_pack(APP_PACKS / "placement")[0]["version"]
+    assert manifest["version"] == version
+    required = {f["key"]: f for f in manifest["profileFields"] if f["required"]}
     values = {k: (f["options"][0]["value"] if f["type"] == "select" else "x") for k, f in required.items()}
-    r = _onboard(client, u, packVersion="1.0.0", fields=values)
+    r = _onboard(client, u, packVersion=version, fields=values)
     assert r.status_code == 201, r.text
     d = r.json()["data"]
-    assert d["learnerPack"] == {"packId": "placement", "goal": "get_placed", "dailyMinutes": 60, "packVersion": "1.0.0"}
+    assert d["learnerPack"] == {"packId": "placement", "goal": "get_placed", "dailyMinutes": 60, "packVersion": version}
     assert d["next"] in ("assessment", "plan")
     packs = {p["packId"]: p for p in client.get(f"{API}/tenants/{u.tenant_id}/packs", headers=u.h()).json()["data"]}
     assert packs["placement"]["activated"] is True and packs["placement"]["learnerPack"]["dailyMinutes"] == 60

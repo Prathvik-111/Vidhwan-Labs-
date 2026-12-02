@@ -55,7 +55,7 @@ function emptyDb() {
     packState: {}, assessments: [], responses: [], plans: [], planItems: [], activitySessions: [], codeJobs: [],
     conversationTurns: [], files: [], aiUsage: [], speechUsage: [], aiCache: {}, audit: [], deletionRequests: [],
     exports: [], invites: [], idempotency: {}, loginAttempts: {}, sessions: {}, resetTokens: {},
-    enquiries: [], flags: { simulateAiOutage: false, simulateSandboxOutage: false },
+    enquiries: [], notifications: [], flags: { simulateAiOutage: false, simulateSandboxOutage: false },
   };
 }
 
@@ -164,7 +164,7 @@ export function seed() {
 
   addUser(db, { email: "coach@demo.test", displayName: "Meera Iyer", role: "coach", tenantId: IDS.tenantCollege, cohortIds: [IDS.cohortA] });
   addUser(db, { email: "admin@demo.test", displayName: "Priya Nair", role: "tenant_admin", tenantId: IDS.tenantCollege });
-  addUser(db, { email: "platform@demo.test", displayName: "Platform Owner", role: "platform_admin", tenantId: IDS.tenantCollege });
+  const platform = addUser(db, { email: "platform@demo.test", displayName: "Platform Owner", role: "platform_admin", tenantId: IDS.tenantCollege });
 
   addUser(db, { email: "teacher@school.test", displayName: "Anita Joshi", role: "coach", tenantId: IDS.tenantSchool, cohortIds: [IDS.cohortSchool] });
   addUser(db, { email: "student@school.test", displayName: null, role: "learner", tenantId: IDS.tenantSchool, cohortIds: [IDS.cohortSchool], onboarded: false });
@@ -178,6 +178,12 @@ export function seed() {
   db.invites.push({ token: "expired-invite", tenantId: IDS.tenantCollege, role: "learner", cohortId: IDS.cohortB, expiresAt: new Date(clock.now().getTime() - 86400000).toISOString(), usedAt: null });
   db.resetTokens["demo-reset-token"] = { email: "learner@demo.test", expiresAt: new Date(clock.now().getTime() + 3600000).toISOString() };
   seedUsage(db);
+  const ago = (hours) => new Date(clock.now().getTime() - hours * 3600000).toISOString();
+  db.enquiries.push(
+    { id: "e1111111-1111-4111-8111-111111111111", name: "Ravi Menon", email: "ravi@example.edu", phone: "+91 98450 11223", organisation: "Menon Institute of Technology", enquiryType: "student_training", message: "We'd like a 6-week placement bootcamp for about 120 final-year students. Could you share formats and dates?", privacyAcceptedAt: ago(5), at: ago(5), status: "new" },
+    { id: "e2222222-2222-4222-8222-222222222222", name: "Farah Khan", email: "farah@example.com", phone: null, organisation: null, enquiryType: "hr_consulting", message: "Looking for help designing an appraisal process for a 40-person team.", privacyAcceptedAt: ago(30), at: ago(30), status: "contacted" },
+  );
+  db.notifications = [{ id: "n1111111-1111-4111-8111-111111111111", userId: platform.id, kind: "enquiry_received", title: "New website enquiry from Ravi Menon", body: "Student training · Menon Institute of Technology", link: "/app/admin/enquiries", readAt: null, createdAt: ago(5) }];
   return db;
 }
 

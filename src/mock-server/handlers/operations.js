@@ -1,5 +1,6 @@
 // Files (resume review), coach reporting, admin console and the public enquiry endpoint.
 import { clock, getDb, persist } from "../db.js";
+import { notifyUsers } from "../notify.js";
 import { audit, currentActor, fail, findOwned, forbidden, notFound, resolveTenant, validation } from "../core.js";
 import { getPack, PACKS } from "../packs.js";
 import { computeMastery, computeReadiness, weakAndStrong } from "../engine/mastery.js";
@@ -383,10 +384,63 @@ export const operationsRoutes = {
     const db = getDb();
     const recent = db.enquiries.filter((item) => item.email === body.email.trim().toLowerCase() && item.at > new Date(clock.now().getTime() - 60000).toISOString());
     if (recent.length >= 3) return neutral; // rate-limit policy stays neutral
+    notifyUsers(db.memberships.filter((m) => m.role === "platform_admin").map((m) => m.userId), "enquiry_received",
+      `New website enquiry from ${normalizeWhitespace(body.name).slice(0, 80)}`, null, "/app/admin/enquiries");
     db.enquiries.push({ id: uuid(), name: normalizeWhitespace(body.name), email: body.email.trim().toLowerCase(), phone: body.phone?.trim() || null, organisation: body.organisation?.trim() || null, enquiryType: body.enquiryType, message: String(body.message).trim(), privacyAcceptedAt: clock.iso(), at: clock.iso() });
     persist();
     return neutral;
   },
+
+  // ---------------- website enquiries for platform admins (mirrors backend/app/modules/appapi/enquiries.py)
+  "GET /admin/enquiries": (req) => {
+    if (!currentActor().isPlatformAdmin) throw forbidden();
+    const status = req.query?.get?.("status") ?? null;
+    if (status && !ENQUIRY_STATUSES.includes(status)) throw validation({ status: "invalid" });
+    const all = getDb().enquiries.map((item) => ({ ...item, status: item.status ?? "new" }));
+    const rows = all.filter((item) => !status || item.status === status).sort((a, b) => b.at.localeCompare(a.at))
+      .map((item) => ({ id: item.id, createdAt: item.at, status: item.status, name: item.name, organisation: item.organisation ?? "Website enquiry",
+        enquiryType: item.enquiryType ?? "general", email: item.email, phone: item.phone, message: item.message }));
+    const counts = Object.fromEntries(ENQUIRY_STATUSES.map((key) => [key, all.filter((item) => item.status === key).length]));
+    return { status: 200, data: rows, meta: { counts } };
+  },
+  "PATCH /admin/enquiries/:id": (req) => {
+    const actor = currentActor();
+    if (!actor.isPlatformAdmin) throw forbidden();
+    if (!ENQUIRY_STATUSES.includes(req.body?.status)) throw validation({ status: "invalid" });
+    const item = getDb().enquiries.find((row) => row.id === req.params.id);
+    if (!item) throw notFound();
+    item.status = req.body.status;
+    audit({ actor, tenantId: null, action: "enquiry.status_changed", target: item.id });
+    persist();
+    return { status: 200, data: { id: item.id, status: item.status } };
+  },
 };
+
+const ENQUIRY_STATUSES = ["new", "contacted", "closed", "spam"];
+
+// ---------------- in-app notifications (mirrors backend/app/modules/appapi/notifications.py)
+const mine = (actor) => (getDb().notifications ?? []).filter((n) => n.userId === actor.user.id);
+const projectNotification = (n) => ({ id: n.id, kind: n.kind, title: n.title, body: n.body, link: n.link, read: Boolean(n.readAt), createdAt: n.createdAt });
+
+Object.assign(operationsRoutes, {
+  "GET /notifications": (req) => {
+    const rows = mine(currentActor()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const limit = Math.min(50, Number(req.query?.get?.("limit")) || 20);
+    return { status: 200, data: rows.slice(0, limit).map(projectNotification), meta: { unreadCount: rows.filter((n) => !n.readAt).length } };
+  },
+  "POST /notifications/read-all": () => {
+    const rows = mine(currentActor()).filter((n) => !n.readAt);
+    for (const n of rows) n.readAt = clock.iso();
+    persist();
+    return { status: 200, data: { updated: rows.length } };
+  },
+  "POST /notifications/:id/read": (req) => {
+    const row = mine(currentActor()).find((n) => n.id === req.params.id);
+    if (!row) throw notFound();
+    row.readAt ??= clock.iso();
+    persist();
+    return { status: 200, data: projectNotification(row) };
+  },
+});
 
 export { resolveTenant };

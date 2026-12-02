@@ -18,6 +18,7 @@ from ...core.deps import Ctx, get_ctx
 from ...core.envelope import ok
 from ...core.errors import AppError, err
 from .code_content import find_code_problem, normalize_output
+from . import local_runner
 from .common import active_profile
 
 router = APIRouter(tags=["code"])
@@ -186,7 +187,18 @@ def evaluate_cases(payloads: list[dict], cases: list[dict], kind: str,
     return result_status, job_status, result_data
 
 
+def use_local_runner() -> bool:
+    """The built-in runner is used only when Judge0 is not configured and it was switched on explicitly."""
+    s = get_settings()
+    return not s.judge0_base_url and s.local_code_runner and local_runner.available()
+
+
 async def dispatch_cases(payload: dict, node_id: UUID) -> list[str]:
+    if use_local_runner():
+        if not local_runner.supports(payload["language"]):
+            raise err("SANDBOX_UNAVAILABLE", f"{payload['language']} is not installed on this server.")
+        return local_runner.dispatch(payload["language"], payload["source"] + "\n" + payload["harness"], payload["cases"],
+                                     payload["limits"]["timeSeconds"], payload["limits"]["memoryLimitKb"])
     semaphore = judge0_semaphore()
 
     async def dispatch(case: dict) -> str:
@@ -211,6 +223,8 @@ async def dispatch_cases(payload: dict, node_id: UUID) -> list[str]:
 
 
 async def poll_cases(tokens: list[str]) -> list[dict]:
+    if tokens and all(t.startswith("local:") for t in tokens):
+        return [local_runner.poll(t) for t in tokens]
     semaphore = judge0_semaphore()
 
     async def poll(token: str) -> dict:

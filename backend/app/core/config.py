@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     ai_cache_ttl_seconds: int = Field(default=30 * 24 * 60 * 60, ge=60, le=365 * 24 * 60 * 60)
 
     judge0_base_url: str = ""
+    # Built-in runner (learning/local_runner.py) for single-service demo deploys without Judge0; never in production.
+    local_code_runner: bool = False
     judge0_api_key: str = ""
     judge0_language_ids: dict[str, int] = {"python": 71, "java": 62, "cpp": 54}
     judge0_parallel_tests: int = Field(default=4, ge=1, le=16)
@@ -89,6 +91,8 @@ class Settings(BaseSettings):
             raise ValueError("CORPORATE_ENQUIRY_NOTIFICATION_EMAIL must be a valid email address")
         if self.env == "production" and not self.cookie_secure:
             raise ValueError("COOKIE_SECURE must be true in production")
+        if self.env == "production" and self.local_code_runner:
+            raise ValueError("LOCAL_CODE_RUNNER is for demo deploys only; use Judge0 in production")
         if self.env == "production":
             required = {
                 "JWT_SECRET": self.jwt_secret,

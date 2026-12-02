@@ -53,6 +53,10 @@ def test_public_enquiry_uses_frontend_contract_and_notifies_admin(monkeypatch):
         return Connection()
 
     monkeypatch.setattr(public.asyncpg, "connect", connect)
+
+    async def no_admins():
+        return []
+    monkeypatch.setattr(public.notify, "platform_admins", no_admins)
     sent = []
     monkeypatch.setattr(public.mailer, "send_in_background", lambda *args: sent.append(args))
 
